@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "timber",
+      "title": "Timber",
+      "tagline": "Free the animals in the wood.",
+      "description": "A calm wooden block puzzle with no timer. Turn and place pieces to fill rows, columns and squares, and wake the birds and animals asleep inside the blocks.",
+      "path": "/games/timber/",
+      "accent": "#e9a24c",
+      "tags": [
+        "Puzzle",
+        "3D",
+        "No timer"
+      ],
+      "controls": "Drag to place · tap to turn · 1 2 3, arrows, R and Enter on a keyboard",
+      "featured": true,
+      "files": [
+        "/games/timber/",
+        "/games/timber/index.html",
+        "/games/timber/style.css",
+        "/games/timber/main.js",
+        "/games/timber/config.js",
+        "/games/timber/game.js",
+        "/games/timber/wood.js",
+        "/games/timber/sculpt.js",
+        "/games/timber/worlds.js",
+        "/games/timber/critters.js",
+        "/games/timber/stage.js",
+        "/games/timber/audio.js",
+        "/games/timber/preview.js",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/timber/preview.js"
+    },
+    {
+      "id": "sky-ace",
+      "title": "Sky Ace",
+      "tagline": "Fly a fighter. Tilt to steer.",
+      "description": "A fighter jet with real flight physics over mountains, valleys and sea. Thread 20 rings against the clock or fly free. Tilt your phone like a control stick, or use touch or keys.",
+      "path": "/games/sky-ace/",
+      "accent": "#ffb547",
+      "tags": [
+        "Flight",
+        "3D",
+        "Tilt"
+      ],
+      "controls": "Tilt the phone like a stick · or drag · or keys",
+      "featured": false,
+      "files": [
+        "/games/sky-ace/",
+        "/games/sky-ace/index.html",
+        "/games/sky-ace/style.css",
+        "/games/sky-ace/main.js",
+        "/games/sky-ace/config.js",
+        "/games/sky-ace/flight.js",
+        "/games/sky-ace/land.js",
+        "/games/sky-ace/sky.js",
+        "/games/sky-ace/terrain.js",
+        "/games/sky-ace/jet.js",
+        "/games/sky-ace/effects.js",
+        "/games/sky-ace/hud.js",
+        "/games/sky-ace/input.js",
+        "/games/sky-ace/audio.js",
+        "/games/sky-ace/course.js",
+        "/games/sky-ace/preview.js",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/sky-ace/preview.js"
+    },
+    {
+      "id": "dino-dash",
+      "title": "Dino Dash",
+      "tagline": "Outrun the extinction.",
+      "description": "Sprint a raptor through badlands, a dusk jungle, frozen tundra and an erupting volcano. Jump, duck, chain close calls for combos and collect amber to unlock new dinos.",
+      "path": "/games/dino-dash/",
+      "accent": "#f4902c",
+      "tags": [
+        "Runner",
+        "One tap",
+        "Endless"
+      ],
+      "controls": "Tap or Space to jump · hold to go higher · swipe down or ↓ to duck",
+      "featured": false,
+      "files": [
+        "/games/dino-dash/",
+        "/games/dino-dash/index.html",
+        "/games/dino-dash/style.css",
+        "/games/dino-dash/main.js",
+        "/games/dino-dash/config.js",
+        "/games/dino-dash/world.js",
+        "/games/dino-dash/render.js",
+        "/games/dino-dash/dino.js",
+        "/games/dino-dash/audio.js",
+        "/games/dino-dash/preview.js"
+      ],
+      "preview": "/games/dino-dash/preview.js"
+    }
+  ]
+}

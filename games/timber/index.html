@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2a1a10">
+<title>Timber · Pocket Arcade</title>
+<meta name="description" content="A calm wooden block puzzle. Turn and place pieces, clear lines, and free the animals asleep in the wood. No timer, no login, works offline.">
+<meta property="og:title" content="Timber · Pocket Arcade">
+<meta property="og:description" content="Turn it, place it, free the animals asleep in the wood.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="/vendor/three.min.js">
+</head>
+<body data-state="loading">
+<canvas id="gl" aria-label="Wooden 9 by 9 board"></canvas>
+<div id="safe"></div>
+
+<div id="hud">
+  <button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  <div id="scores"><b id="score">0</b><span id="best"></span></div>
+  <button class="icon-btn" id="albumBtn" aria-label="Visitors album"><svg viewBox="0 0 24 24"><circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 11c-3 0-5 2.7-5 5 0 1.6 1.2 2.5 2.6 2.2 1.600-.4 3.200-.4 4.800 0 1.400.3 2.600-.6 2.600-2.200 0-2.300-2-5-5-5z"/></svg><i id="friendCount" hidden></i></button>
+</div>
+<div id="streak" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="banner" role="status"></div>
+<div id="hint" role="status"></div>
+
+<section class="screen" id="title" hidden>
+  <div class="card">
+    <a class="back" href="/" aria-label="Back to the arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
+    <h1>Timber</h1>
+    <p class="tag">Turn it. Place it. Free the animals asleep in the wood.</p>
+    <button class="big" id="play">Play</button>
+    <button class="ghost wide" id="fresh" hidden>New game</button>
+    <div class="stats"><div><b id="sBest">0</b><span>Best</span></div><div><b id="sFriends">0</b><span>Freed</span></div><button id="openAlbum"><b id="sKinds">0/15</b><span>Visitors</span></button></div>
+    <h2>Wood</h2>
+    <div class="woods" id="woods"></div>
+    <p class="note" id="woodNote"></p>
+    <div class="toggles"><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="ambience">Ambience</button></div>
+  </div>
+</section>
+
+<section class="screen" id="paused" hidden>
+  <div class="card">
+    <h2 class="head">Take your time</h2>
+    <p class="note">Your game is saved. It will be here when you come back.</p>
+    <button class="big" id="resume">Keep playing</button>
+    <div class="toggles"><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="ambience">Ambience</button></div>
+    <div class="btns"><button class="ghost" id="restart">Start over</button><button class="ghost" data-title>Timber menu</button><button class="ghost" data-home>Arcade home</button></div>
+  </div>
+</section>
+
+<section class="screen" id="result" hidden>
+  <div class="card">
+    <h2 class="head">No room left</h2>
+    <p class="final" id="rScore">0</p>
+    <p class="medal" id="rBest" hidden>New best</p>
+    <p class="note" id="rLine"></p>
+    <div class="freed" id="rFriends"></div>
+    <button class="big" id="again">Play again</button>
+    <div class="btns"><button class="ghost" id="look">See the board</button><button class="ghost" data-title>Timber menu</button><button class="ghost" data-home>Arcade home</button></div>
+  </div>
+</section>
+
+<section class="screen" id="album" hidden>
+  <div class="card tall">
+    <div class="row"><h2 class="head">Visitors</h2><button class="icon-btn flat" id="closeAlbum" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note" id="albumNote"></p>
+    <div id="albumList"></div>
+  </div>
+</section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

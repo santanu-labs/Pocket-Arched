@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1622">
+<title>Sky Ace · Pocket Arcade</title>
+<meta name="description" content="Fly a fighter jet with real flight physics. Tilt your phone to steer, or use touch or keys. Free, no login, works offline.">
+<meta property="og:title" content="Sky Ace · Pocket Arcade">
+<meta property="og:description" content="Fly a fighter jet with real flight physics. Tilt to steer.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="/vendor/three.min.js">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="safe"></div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="thr" aria-label="Throttle"><div id="thrTrack"><div id="thrFill"></div><i class="detent"></i></div><span>AB</span><span class="lo">IDLE</span></div>
+  <button id="brakeBtn" class="pill" aria-label="Air brake">BRK</button>
+</div>
+
+<div class="bar">
+  <button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="centerBtn" aria-label="Re-centre tilt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button class="icon-btn" id="camBtn" aria-label="Change view"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+</div>
+
+<section class="screen" id="title" hidden>
+  <div class="card wide">
+    <div class="col">
+      <a class="back" href="/" aria-label="Back to the arcade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
+      <h1>Sky <span>Ace</span></h1>
+      <p class="tag">Fly a fighter with real flight physics.</p>
+      <button class="mode" data-fly="rings"><b>Ring Run</b><span>20 rings through the valleys, against the clock</span><em id="bestRing">No time yet</em></button>
+      <button class="mode alt" data-fly="free"><b>Free Flight</b><span>Open sky. Go supersonic, chase the mountains.</span></button>
+      <p class="stat" id="statLine"></p>
+    </div>
+    <div class="col opts">
+      <div class="row"><label>Realism</label><div class="seg" id="realism"><button data-v="arcade">Arcade</button><button data-v="pilot">Pilot</button><button data-v="ace">Ace</button></div></div>
+      <p class="note" id="realismNote"></p>
+      <div class="row"><label>Controls</label><div class="seg" id="control"><button data-v="tilt">Tilt</button><button data-v="touch">Touch</button><button data-v="keys">Keys</button></div></div>
+      <div class="row" id="sensRow"><label for="sens">Tilt sensitivity</label><input type="range" id="sens" min="0.6" max="1.6" step="0.1"></div>
+      <div class="row"><label>Invert pitch</label><button class="toggle" id="invert" aria-label="Invert pitch"></button></div>
+      <div class="row"><label>Sound</label><button class="toggle" id="sound" aria-label="Sound"></button></div>
+      <p class="help" id="help"></p>
+      <p class="portrait-hint">Best played with the phone sideways.</p>
+      <a class="link" href="/">Back to the arcade</a>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="paused" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <button class="big" id="resume">Resume</button>
+    <div class="btns"><button class="ghost tilt-only" id="recenter">Level the tilt here</button><button class="ghost" id="restart">Restart</button><button class="ghost" id="menu">Sky Ace menu</button><button class="ghost" data-home>Arcade home</button></div>
+  </div>
+</section>
+
+<section class="screen" id="result" hidden>
+  <div class="card">
+    <h2 id="rTitle">Course complete</h2>
+    <p class="line" id="rLine"></p>
+    <p class="medal" id="rMedal" hidden></p>
+    <p class="note" id="rBest"></p>
+    <button class="big" id="again">Fly again</button>
+    <div class="btns"><button class="ghost" id="toTitle">Sky Ace menu</button><button class="ghost" data-home>Arcade home</button></div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
