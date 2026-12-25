@@ -160,7 +160,7 @@ function drifting(n, seed, pal, box, size) {
     M.compose(V(box[0] + ((a + t * 0.012 * v) % 1) * box[3] + Math.sin(t * v + f) * size * 3, box[1] + y * box[4], box[2] + c * box[5]), q.setFromEuler(e.set(Math.sin(t * v * 1.7 + f) * 0.9, t * v + f, Math.cos(t * v * 1.3 + f) * 0.9)), one); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true; };
   m.userData.tick(0); return m;
 }
-export { drifting };
+export { drifting, Flora, skyUniforms };
 
 function base(def) {
   const scene = new THREE.Scene(), u = skyUniforms(def.sky);

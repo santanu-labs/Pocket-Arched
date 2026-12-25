@@ -55,6 +55,8 @@ export function createAudio(on) {
     set(k, v) { on[k] = v; if (!ac) return; (k === 'sound' ? fx : amb).gain.setTargetAtTime(v ? (k === 'sound' ? 0.8 : 0.55) : 0, ac.currentTime, 0.05); },
     world(i) { if (i === world && bed) return; world = i; if (live) air(i); },
     tick(t) { if (live && on.ambience && t > next) { next = t + 4 + Math.random() * 7; happen(); } },
+    // for games that place sounds around the player: run fn with everything it plays sent to `node`
+    context: () => (ensure() ? ac : null), via(node, fn) { const keep = fx; fx = node; try { fn({ tone, hiss, knock, bar, chirps, buzz, note: F }); } finally { fx = keep; } }, output: () => fx,
     lift() { ac && (hiss(2400, 1.2, 0.03, 0.22), tone(420, 520, 0.05, 0.10)); }, turn() { ac && knock(1.75, 0.35); }, back() { ac && knock(0.9, 0.4); }, deny() { ac && (knock(0.6, 0.45), knock(0.55, 0.35, 0.09)); },
     place(n) { if (ac) { const p = 1.25 - Math.min(n, 9) * 0.05; knock(p * (0.96 + Math.random() * 0.08), 0.95); if (n > 3) knock(p * 1.12, 0.35, 0.035); } },
     deal(i) { ac && knock(1.3 + i * 0.13, 0.28); },

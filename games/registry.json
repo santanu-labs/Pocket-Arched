@@ -2,6 +2,42 @@
   "version": 1,
   "games": [
     {
+      "id": "peekaboo",
+      "title": "Peekaboo Safari",
+      "tagline": "Animals are hiding in your room.",
+      "description": "A magic door opens in your room and the animals tumble out. Listen, turn around and photograph them. Your camera picture never leaves the phone.",
+      "path": "/games/peekaboo/",
+      "accent": "#ffcb52",
+      "tags": [
+        "AR",
+        "All ages",
+        "1–4 players"
+      ],
+      "controls": "Turn the phone (or swipe) to look · pinch to zoom · big button for a photo · arrows and Space on a keyboard",
+      "featured": true,
+      "files": [
+        "/games/peekaboo/",
+        "/games/peekaboo/index.html",
+        "/games/peekaboo/style.css",
+        "/games/peekaboo/main.js",
+        "/games/peekaboo/config.js",
+        "/games/peekaboo/look.js",
+        "/games/peekaboo/audio.js",
+        "/games/peekaboo/scenery.js",
+        "/games/peekaboo/actors.js",
+        "/games/peekaboo/photo.js",
+        "/games/peekaboo/preview.js",
+        "/games/timber/config.js",
+        "/games/timber/critters.js",
+        "/games/timber/sculpt.js",
+        "/games/timber/wood.js",
+        "/games/timber/worlds.js",
+        "/games/timber/audio.js",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/peekaboo/preview.js"
+    },
+    {
       "id": "timber",
       "title": "Timber",
       "tagline": "Free the animals in the wood.",
@@ -14,7 +50,7 @@
         "No timer"
       ],
       "controls": "Drag to place · tap to turn · 1 2 3, arrows, R and Enter on a keyboard",
-      "featured": true,
+      "featured": false,
       "files": [
         "/games/timber/",
         "/games/timber/index.html",

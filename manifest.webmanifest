@@ -35,6 +35,17 @@
   ],
   "shortcuts": [
     {
+      "name": "Peekaboo Safari",
+      "short_name": "Peekaboo",
+      "url": "/games/peekaboo/?source=app",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Timber",
       "short_name": "Timber",
       "url": "/games/timber/?source=app",

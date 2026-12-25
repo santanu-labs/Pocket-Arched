@@ -68,3 +68,14 @@ A calm 3D wooden block puzzle: 9 x 9 board, three pieces at a time, free rotatio
 - `critters.js`: the fifteen animals, how they wake, travel and settle, and the album portraits.
 - `stage.js`: table, tray, lights, blocks, chips and the camera that fits any screen.
 - `audio.js`: every sound, synthesized. `main.js`: flow, controls and menus.
+
+## Peekaboo Safari
+
+Animals come through a door in your room; you turn around and photograph them. It uses the live camera with 3D drawn over it and the phone's motion sensors, so it works in iPhone and Android browsers without WebXR. With no camera it plays in a meadow; with no motion sensors you swipe.
+
+- `config.js`: animals, how each behaves, modes, scoring. `actors.js`: the behaviours, written as step-by-step scripts.
+- `look.js`: camera, motion sensors, swiping, zoom, and matching the light of the room.
+- `scenery.js`: the door you can see through, hiding places, sparkles, paw prints, the meadow.
+- `photo.js`: judging, taking, keeping (IndexedDB) and sharing photos. Nothing is uploaded.
+- `audio.js`: sounds placed around the player. Animals, scenes and wood come from `games/timber`.
+- `vercel.json` must keep `camera=(self)` in Permissions-Policy, or browsers refuse the camera.

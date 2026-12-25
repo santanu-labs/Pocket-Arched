@@ -1,6 +1,6 @@
 // Pocket Arcade service worker: precaches the arcade and every game in the registry so they all play offline.
 // Bump VERSION on every deploy; the new worker installs, takes over, and clears the old cache.
-const VERSION = '2026-12-24.1';
+const VERSION = '2026-12-25.1';
 const CACHE = `arcade-${VERSION}`;
 const CORE = [
   '/', '/index.html', '/styles.css', '/app.js', '/shared/arcade.js', '/manifest.webmanifest',

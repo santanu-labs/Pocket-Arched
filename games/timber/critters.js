@@ -85,13 +85,13 @@ const MODEL = {
       if (!z) for (const s of [-1, 1]) S.cone('#ffffff', [s * 0.035, -0.115, 0.2], 0.013, 0.045, [Math.PI, 0, 0], 6);
       eyes(S, 0.095, 0.05, 0.165, 0.045, z);
     },
-    wing(S) {
+    wing(S, skin = '#5f4468', bone = '#3b2d44') {
       const g = new THREE.BufferGeometry(), F = [[0, 0.12], [0.32, 0.26], [0.86, 0.16], [0.8, -0.1], [0.62, -0.13], [0.52, -0.3], [0.36, -0.2], [0.2, -0.34], [0.08, -0.2], [0, -0.16]], p = [];
       for (let i = 1; i < F.length - 1; i++) for (const q of [F[0], F[i], F[i + 1]]) p.push(q[0], 0, -q[1] * -1);
       const all = [...p]; for (let i = 0; i < p.length; i += 9) all.push(...p.slice(i + 3, i + 6), ...p.slice(i, i + 3), ...p.slice(i + 6, i + 9));
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(all), 3)); g.computeVertexNormals(); S.add(g, '#5f4468');
-      S.stick('#3b2d44', [0, 0, 0.12], [0.32, 0, 0.26], 0.028, 0.02).stick('#3b2d44', [0.32, 0, 0.26], [0.86, 0, 0.16], 0.02, 0.008);
-      for (const q of [[0.62, -0.13], [0.52, -0.3], [0.2, -0.34]]) S.stick('#3b2d44', [0.32, 0, 0.26], [q[0], 0, q[1]], 0.012, 0.006, 5);
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(all), 3)); g.computeVertexNormals(); S.add(g, skin);
+      S.stick(bone, [0, 0, 0.12], [0.32, 0, 0.26], 0.028, 0.02).stick(bone, [0.32, 0, 0.26], [0.86, 0, 0.16], 0.02, 0.008);
+      for (const q of [[0.62, -0.13], [0.52, -0.3], [0.2, -0.34]]) S.stick(bone, [0.32, 0, 0.26], [q[0], 0, q[1]], 0.012, 0.006, 5);
     },
     at: { head: [0, 0.73, 0.03], wing: [0.15, 0.48, 0], tilt: 0 },
   },
@@ -177,6 +177,24 @@ const MODEL = {
     },
     at: { head: [0, 1.15, 0.36] }, scale: 0.92,
   },
+  // the legendary one: only Peekaboo Safari knows it
+  dragon: {
+    body(S) {
+      big(S, (x, y, z) => mix('#2fa08a', '#ffe3a3', step(0.3, 0.6, z)), [0, 0.46, 0], [0.33, 0.42, 0.33], [0.08, 0, 0]);
+      for (let i = 0; i < 5; i++) S.ball('#f5c874', [0, 0.24 + i * 0.11, 0.315 - Math.abs(i - 2) * 0.022], [0.17 - Math.abs(i - 2) * 0.02, 0.018, 0.03]);
+      for (const s of [-1, 1]) { S.ball('#2a917d', [s * 0.25, 0.2, 0.05], [0.14, 0.2, 0.2]).ball('#23806e', [s * 0.24, 0.05, 0.22], [0.11, 0.055, 0.16]); for (const a of [-0.06, 0, 0.06]) S.cone('#fff3d6', [s * 0.24 + a, 0.045, 0.385], 0.02, 0.06, [Math.PI / 2, 0, 0], 6); S.stick('#2fa08a', [s * 0.27, 0.6, 0.16], [s * 0.16, 0.47, 0.35], 0.065, 0.05); }
+      for (let i = 0; i < 4; i++) S.cone('#ff9d3c', [0, 0.78 - i * 0.16, -0.25 - Math.sin(i * 0.9) * 0.08], 0.055, 0.16, [-0.9 - i * 0.2, 0, 0], 6);
+    },
+    head(S, z) {
+      big(S, '#35ab93', [0, 0.03, 0], [0.29, 0.26, 0.27]); S.ball('#3fb89f', [0, -0.05, 0.22], [0.19, 0.13, 0.17]).ball('#ffe3a3', [0, -0.11, 0.2], [0.165, 0.09, 0.165]);
+      for (const s of [-1, 1]) S.blob('#1c6b5c', [s * 0.065, 0.0, 0.375], [0.022, 0.016, 0.014]).cone('#ffe9bf', [s * 0.15, 0.33, -0.05], 0.05, 0.24, [-0.35, 0, -s * 0.25], 9).ball('#2a917d', [s * 0.3, 0.1, -0.05], [0.13, 0.055, 0.03], [0, -s * 0.4, s * 0.5]).ball('#ff9b86', [s * 0.2, -0.04, 0.21], [0.045, 0.03, 0.025]);
+      for (let i = 0; i < 3; i++) S.cone('#ff9d3c', [0, 0.3 - i * 0.07, 0.02 - i * 0.12], 0.045, 0.14, [-0.3 - i * 0.55, 0, 0], 6);
+      eyes(S, 0.15, 0.09, 0.2, 0.072, z);
+    },
+    wing(S) { MODEL.bat.wing(S, '#ffb75e', '#2a917d'); },
+    tail(S) { S.chain(t => mix('#2fa08a', '#37b59b', t), [[0, 0, 0], [0.22, -0.1, -0.2], [0.52, -0.06, -0.12], [0.62, 0.14, 0.1]], [0.17, 0.12, 0.08, 0.04], 16).cone('#ff9d3c', [0.63, 0.27, 0.13], 0.09, 0.22, [0.2, 0, -0.1], 8); },
+    at: { head: [0, 1.03, 0.08], wing: [0.24, 0.66, -0.1], tail: [0, 0.2, -0.22], tilt: -0.1 }, scale: 1.3,
+  },
 };
 
 // insects: a carved body and painted paper-thin wings
@@ -224,7 +242,7 @@ const bez = (p, t) => { const u = 1 - t; return V(0, 0, 0).addScaledVector(p[0],
 
 export class Critter {
   constructor(id) {
-    this.id = id; this.kind = SPECIES[id].kind; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
+    this.id = id; this.kind = SPECIES[id]?.kind || 'bird'; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     this.phase = Math.random() * 100; this.fold = 1; this.flap = 0; this.look = [0, 0]; this.lookTo = [0, 0]; this.nextLook = 1; this.mode = 'idle'; this.yaw = 0; this.t = 0; this.size = 1;
     if (this.kind === 'insect') {
       const b = part(id, 'body'); this.body.add(b); this.wings = [];
@@ -283,7 +301,7 @@ export class Critter {
     if (this.kind === 'insect') { const slow = 0.55 + 0.5 * Math.sin(time * 1.7 + this.phase) * (this.id === 'dragonfly' ? 0.12 : 1), fast = Math.sin(time * (this.id === 'dragonfly' ? 60 : 26)) * 0.95 + 0.25, a = (this.id === 'dragonfly' ? 0.08 : slow) * f + fast * fly; for (const w of this.wings) w.rotation.z = a; this.body.rotation.x = -0.25 * fly; return; }
     if (this.head) { this.head.rotation.set(this.look[1] * f - 0.1 * f, this.look[0] * f, 0); }
     if (this.wings) {
-      const rate = { duck: 24, owl: 13, bat: 21 }[this.id] || 29, beat = Math.sin(time * rate + this.phase), bat = this.id === 'bat';
+      const rate = { duck: 24, owl: 13, bat: 21, dragon: 10 }[this.id] || 29, beat = Math.sin(time * rate + this.phase), bat = this.id === 'bat' || this.id === 'dragon';
       for (const w of this.wings) {
         w.quaternion.setFromAxisAngle(AZ, 0.18 + beat * 0.95); if (f > 0.01) { qY.setFromAxisAngle(AY, bat ? 0.35 : 1.42); qX.setFromAxisAngle(AX, bat ? 1.25 : -1.28); qZ.setFromAxisAngle(AZ, bat ? -1.25 : -0.42); qY.multiply(qZ).multiply(qX); w.quaternion.slerp(qY, f); }
         w.scale.setScalar(bat ? 1 - 0.3 * f : 1 - 0.1 * f);
