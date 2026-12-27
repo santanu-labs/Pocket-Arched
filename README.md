@@ -91,3 +91,11 @@ Animals come through a door in your room; you turn around and photograph them. I
 
 - `hunt.js`: the rules, with no graphics: waves, seeker lock, homing missiles (proportional navigation), decoy flares, chains, clock and medals. All numbers to tune are in `HUNT`.
 - `targets.js`: balloons, unmanned target drones, missiles and smoke. There are no people in this mode.
+
+### Loud Bird
+
+A voice-controlled platformer. Microphone and camera are used on the device only; `vercel.json` allows both for this site.
+
+- `config.js`: levels written as short strings, movement, unlockable colours. `course.js`: turns those strings, or a seed (daily, party, endless), into a course.
+- `run.js`: the rules, driven by one number from 0 to 1. No graphics, so a script can play it. `voice.js`: microphone to that number, and the voice check.
+- `bird.js`: Pip and his plumage. `world.js`: islands, sea, sky, hazards. `replay.js`: the replay film, kept in memory until saved. `sound.js`: effects, kept above the voice band while listening.

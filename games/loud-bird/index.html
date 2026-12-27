@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14344a">
+<title>Loud Bird · Pocket Arcade</title>
+<meta name="description" content="Hum to walk, shout to jump, hold the note to fly. A bird that goes where your voice goes. No login, and your voice and camera stay on your phone.">
+<meta property="og:title" content="Loud Bird · Pocket Arcade">
+<meta property="og:description" content="Hum to walk. Shout to jump. Hold the note to fly.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="/vendor/three.min.js">
+</head>
+<body data-state="title">
+<video id="cam" playsinline muted autoplay></video>
+<div id="veil" aria-hidden="true"></div>
+<canvas id="gl" aria-label="A round bird on floating islands"></canvas>
+
+<div id="hud">
+  <button class="round" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  <div id="mid"><b id="big">0.00</b><span id="small"></span></div>
+  <div id="side"><span id="notes"></span><span id="hearts"></span></div>
+</div>
+<div id="count" aria-live="assertive"></div>
+<div id="toast" role="status"></div>
+<div id="meter" aria-hidden="true"><div id="track"><i id="fill"></i><u style="left:25%"></u><u style="left:60%"></u></div><div id="names"><span>quiet</span><span>walk</span><span>jump</span></div></div>
+<div id="pads"><button id="padWalk">Walk</button><button id="padJump">Jump<small>hold to fly</small></button></div>
+
+<section class="screen" id="title"><div class="card">
+  <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
+  <h1>Loud <em>Bird</em></h1>
+  <p class="lead">Hum to walk. Shout to jump. Hold the note to fly.</p>
+  <button class="big" id="play"></button>
+  <div class="modes"><button data-mode="endless"><b>Endless</b><span id="mEndless"></span></button><button data-mode="daily"><b>Today’s course</b><span id="mDaily"></span></button><button data-go="map"><b>Levels</b><span id="mLevels"></span></button><button data-go="party"><b>Pass the phone</b><span>2 to 4 players</span></button></div>
+  <button class="ghost wide" data-go="coats">Pip’s colours <b id="mCoats"></b></button>
+  <div class="toggles"><button class="toggle" data-set="voice">Voice</button><button class="toggle" data-set="camera">Face</button><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="film">Replay</button></div>
+  <p class="note tiny" id="setNote"></p>
+</div></section>
+
+<section class="screen" id="map" hidden><div class="card"><div class="row"><h2>Levels</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p class="note">A star each for finishing, for never falling, and for 8 in 10 notes.</p><div id="levels"></div></div></section>
+<section class="screen low" id="coats" hidden><div class="card"><div class="row"><h2>Pip’s colours</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="coatList"></div></div></section>
+<section class="screen" id="party" hidden><div class="card"><div class="row"><h2>Pass the phone</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p class="note">Everyone sings the same course. Each fall adds 3 seconds. Fastest wins.</p><div class="players"><button data-n="2">2<span>players</span></button><button data-n="3">3<span>players</span></button><button data-n="4">4<span>players</span></button></div></div></section>
+
+<section class="screen low" id="check" hidden><div class="card mid">
+  <p class="who" id="cWho"></p><h2 id="cHead"></h2><p class="lead" id="cNote"></p><div class="bar"><i id="cBar"></i></div><button class="ghost wide" id="cSkip">Skip</button>
+</div></section>
+<section class="screen low" id="pass" hidden><div class="card mid"><h2 id="pHead"></h2><p class="lead" id="pNote"></p><button class="big" id="pGo">I’m ready</button><button class="ghost wide" data-title>Stop</button></div></section>
+
+<section class="screen" id="paused" hidden><div class="card mid">
+  <h2>Paused</h2><p class="note" id="zNote"></p><button class="big" id="resume">Keep going</button><button class="ghost wide" id="recheck">Check my voice again</button>
+  <div class="toggles"><button class="toggle" data-set="sound">Sound</button></div><div class="btns"><button class="ghost" id="restart">Start over</button><button class="ghost" data-title>Menu</button></div>
+</div></section>
+
+<section class="screen" id="result" hidden><div class="card mid">
+  <h2 id="rHead"></h2><div id="stars" hidden><i></i><i></i><i></i></div><p class="final" id="rBig"></p><p class="note" id="rNote"></p><p class="medal" id="rBest" hidden></p><ol id="ranks" hidden></ol>
+  <div id="film" hidden><video id="filmV" playsinline controls loop></video><button class="ghost wide" id="filmSave">Save or share the replay</button></div>
+  <button class="big" id="next"></button><div class="btns"><button class="ghost" id="again">Again</button><button class="ghost" id="tell" hidden>Share result</button><button class="ghost" data-title>Menu</button></div>
+</div></section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

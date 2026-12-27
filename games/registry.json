@@ -2,6 +2,43 @@
   "version": 1,
   "games": [
     {
+      "id": "loud-bird",
+      "title": "Loud Bird",
+      "tagline": "Hum to walk. Shout to jump.",
+      "description": "A round little bird that goes where your voice goes. Hum to walk, shout to jump, hold the note to fly, and hush past the sleeping cats. Your voice and camera never leave the phone.",
+      "path": "/games/loud-bird/",
+      "accent": "#ffc83d",
+      "tags": [
+        "Voice",
+        "All ages",
+        "1–4 players"
+      ],
+      "controls": "Your voice · or two buttons in quiet mode · → and Space on a keyboard",
+      "featured": true,
+      "files": [
+        "/games/loud-bird/",
+        "/games/loud-bird/index.html",
+        "/games/loud-bird/style.css",
+        "/games/loud-bird/main.js",
+        "/games/loud-bird/config.js",
+        "/games/loud-bird/course.js",
+        "/games/loud-bird/run.js",
+        "/games/loud-bird/voice.js",
+        "/games/loud-bird/bird.js",
+        "/games/loud-bird/world.js",
+        "/games/loud-bird/sound.js",
+        "/games/loud-bird/replay.js",
+        "/games/loud-bird/preview.js",
+        "/games/timber/sculpt.js",
+        "/games/timber/wood.js",
+        "/games/timber/worlds.js",
+        "/games/timber/config.js",
+        "/games/timber/audio.js",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/loud-bird/preview.js"
+    },
+    {
       "id": "peekaboo",
       "title": "Peekaboo Safari",
       "tagline": "Animals are hiding in your room.",
@@ -14,7 +51,7 @@
         "1–4 players"
       ],
       "controls": "Turn the phone (or swipe) to look · pinch to zoom · big button for a photo · arrows and Space on a keyboard",
-      "featured": true,
+      "featured": false,
       "files": [
         "/games/peekaboo/",
         "/games/peekaboo/index.html",
