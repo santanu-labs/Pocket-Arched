@@ -60,7 +60,8 @@ export function heightAt(x, z) {
   const hills = fbm(wx * 0.00055, wz * 0.00055, 4) * 140 * land;
   const base = cont * 1100 + 120;
   const detail = fbm(x * 0.0042, z * 0.0042, 2) * 10 * land;
-  return base + mountains + hills + detail;
+  const crag = mountains > 260 ? (ridged(x * 0.00125, z * 0.00125, 3) - 0.35) * Math.min(1, (mountains - 260) / 900) * 330 : 0;
+  return base + mountains + hills + detail + crag;
 }
 
 // What an aircraft can hit: the land, or the sea surface.

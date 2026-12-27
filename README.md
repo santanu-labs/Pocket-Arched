@@ -79,3 +79,10 @@ Animals come through a door in your room; you turn around and photograph them. I
 - `photo.js`: judging, taking, keeping (IndexedDB) and sharing photos. Nothing is uploaded.
 - `audio.js`: sounds placed around the player. Animals, scenes and wood come from `games/timber`.
 - `vercel.json` must keep `camera=(self)` in Permissions-Policy, or browsers refuse the camera.
+
+### Sky Ace graphics
+
+- `sky.js`: Rayleigh and Mie light scattering, shared by sky, land, sea and clouds. `terrain.js`: rock, snow, woodland and sea materials, and long mountain shadows.
+- `clouds.js`: ray-marched 3D clouds and their shadows. `forest.js`: streamed trees. `particles.js`: GPU sparks, fire, smoke, spray.
+- `post.js`: clouds laid into the scene, bloom, motion blur, colour grade.
+- Graphics setting: Auto steps down (full, lighter clouds, flat clouds with no film effects) when frames are slow; Best and Smooth fix it.

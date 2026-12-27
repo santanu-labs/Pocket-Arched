@@ -6,7 +6,11 @@ import { groundAt } from './land.js';
 import { U, sunDir, LIGHT, createSky, createClouds, createEnvironment, makeNoiseTexture } from './sky.js';
 import { createTerrain } from './terrain.js';
 import { createJet } from './jet.js';
-import { createRibbon, createVaporCone, createExplosion } from './effects.js';
+import { createRibbon, createVaporCone } from './effects.js';
+import { createVolumetric } from './clouds.js';
+import { createForest } from './forest.js';
+import { createParticles, KIND } from './particles.js';
+import { createPost } from './post.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -20,7 +24,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 // ---------------- saved settings and records ----------------
 const S = store('sky-ace');
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const settings = Object.assign({ realism: 'pilot', control: null, invert: false, sens: 1, sound: true, view: 'chase' }, S.get('settings', {}));
+const settings = Object.assign({ realism: 'pilot', control: null, invert: false, sens: 1, sound: true, view: 'chase', gfx: 'auto', auto: 2 }, S.get('settings', {}));
 if (!settings.control) settings.control = isTouch ? ('DeviceOrientationEvent' in window ? 'tilt' : 'touch') : 'keys';
 const best = S.get('best', {});            // per realism: { time, rings, medal }
 const stats = S.get('stats', { flights: 0, seconds: 0, km: 0 });
@@ -52,7 +56,12 @@ const tipL = createRibbon({ max: 80, width: 0.2, spread: 2, life: 0.8, opacity: 
 const tipR = createRibbon({ max: 80, width: 0.2, spread: 2, life: 0.8, opacity: 0.8 });
 const contrail = createRibbon({ max: 220, width: 1.1, spread: 7, life: 11, opacity: 0.7, every: 0.05 });
 scene.add(tipL.mesh, tipR.mesh, contrail.mesh);
-const boom = createExplosion(); scene.add(boom.group);
+const forest = createForest(noiseTex); scene.add(forest.mesh);
+const dust = createParticles(noiseTex); scene.add(dust.group);
+const volumetric = createVolumetric(noiseTex), post = createPost(renderer, volumetric);
+// 2 = everything, 1 = lighter clouds, 0 = flat clouds and no film effects
+const LEVEL = [null, { steps: 24, div: 4 }, { steps: 40, div: 3 }];
+const level = () => settings.gfx === 'auto' ? settings.auto : settings.gfx === 'high' ? 2 : 0;
 const course = createCourse(20); scene.add(course.group); course.group.visible = false;
 
 const ac = new Aircraft('arcade');
@@ -86,7 +95,7 @@ function place(pose) {
   ac.reset(pose);
   input.reset(pose.throttle);
   prevPos.fromArray(ac.pos); curPos.copy(prevPos); acQuat(prevQ); curQ.copy(prevQ);
-  tipL.clear(); tipR.clear(); contrail.clear(); boom.reset();
+  tipL.clear(); tipR.clear(); contrail.clear(); dust.clear(); post.cut();
   jet.root.visible = true; acc = 0;
   camLag.copy(prevQ); camInit = true;
 }
@@ -118,7 +127,7 @@ function simulate(dt) {
     if (flying) {
       flightT += STEP;
       if (m0 < 1 && ac.mach >= 1) { audio.boom(); shake = Math.max(shake, 0.5); }
-      if (mode === 'rings') { const r = course.check(stepPrev, stepCur.fromArray(ac.pos)); if (r) onRing(r); }
+      if (mode === 'rings') { const at = course.next?.pos; const r = course.check(stepPrev, stepCur.fromArray(ac.pos)); if (r === 'hit' && at) dust.ring(at); if (r) onRing(r); }
       if (ac.crashed) { onCrash(); break; }
     } else if (ac.crashed && state === 'title') { place({ ...START, y: 1800 }); }
     acc -= STEP; n++;
@@ -276,7 +285,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = (now - lastNow) / 1000; lastNow = now;
   const dt = Math.min(0.1, Math.max(0, rawDt));
-  ftAvg += (rawDt * 1000 - ftAvg) * 0.05;
+  if (rawDt < 0.25) ftAvg += (rawDt * 1000 - ftAvg) * 0.05;     // a pause or a switch of app is not a slow frame
   if (state === 'flying') input.update(dt);
   const running = state === 'flying' || state === 'title' || state === 'over';
   const alpha = running ? simulate(dt) : 1;
@@ -293,7 +302,9 @@ function frame(now) {
   jet.root.updateMatrixWorld();
   fwd.fromArray(ac.fb);
   terrain.setShadow(jetPos, fwd, sunDir, groundAt);
-  cloudFog = clouds.userData.inside(camera.position);
+  const lv = level(); clouds.visible = lv === 0; terrain.material.uniforms.uClouds.value = lv ? 1 : 0;
+  forest.update(camera.position, state === 'title' ? 3 : 2);
+  cloudFog = lv ? volumetric.inside(camera.position) * 0.5 : clouds.userData.inside(camera.position);
 
   // vapour: wingtip vortices under G, contrails up high, the cone at the sound barrier
   if (!ac.crashed) {
@@ -307,10 +318,11 @@ function frame(now) {
     vapor.visible = vc > 0.01; vapor.material.uniforms.uA.value = vc; vapor.material.uniforms.uTime.value = tSim;
   }
   tipL.update(camera.position, tSim); tipR.update(camera.position, tSim); contrail.update(camera.position, tSim);
-  boom.update(tSim, dt);
+  dust.tick(tSim); if (running) effects(dt); dust.flush();
   course.pulse(tSim);
 
-  renderer.render(scene, camera);
+  if (lv) { const calm = state === 'title' ? 0.35 : 1; post.render(scene, camera, dt, { ...LEVEL[lv], blur: running ? calm : 0, heat: ac.ab || 0 }); }
+  else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   const w = state === 'title' || state === 'over' ? (hud.clear(), {}) : hudFrame();
   audio.update({ eng: ac.eng, ab: ac.ab, q: ac.q, mach: ac.mach || 0, buffet: ac.buffet }, view, state === 'flying' ? w : {});
 
@@ -318,11 +330,23 @@ function frame(now) {
   // keep the frame rate up on slower phones by trading resolution
   if (now - lastTune > 1500) {
     lastTune = now;
-    if (ftAvg > 21 && dpr > 0.8) setDpr(dpr - 0.15);
+    if (ftAvg > 21 && settings.gfx === 'auto' && settings.auto > 0 && dpr < (settings.auto === 2 ? 1.15 : 0.95) && now - boot > 6000) { settings.auto--; saveSettings(); setDpr(Math.min(maxDpr, 1.3)); ftAvg = 16; }
+    else if (ftAvg > 21 && dpr > 0.8) setDpr(dpr - 0.15);
     else if (ftAvg < 14.5 && dpr < maxDpr - 0.05) setDpr(Math.min(maxDpr, dpr + 0.1));
   }
 }
 
+// sparks from the burner, spray and dust when low, and vapour torn off the wings in a hard turn
+const eP = new THREE.Vector3(), eV = new THREE.Vector3(), owe = [0, 0, 0], boot = performance.now();
+const due = (i, rate, dt) => { owe[i] = Math.min(8, owe[i] + rate * dt); const n = Math.floor(owe[i]); owe[i] -= n; return n; };
+function effects(dt) {
+  if (ac.crashed) return; const R = Math.random, v = tmpV2.fromArray(ac.vel), M = jet.root.matrixWorld;
+  for (let n = due(0, ac.ab > 0.1 ? 70 * ac.ab : 0, dt); n > 0; n--) { eP.set((R() - 0.5) * 0.5, (R() - 0.5) * 0.5, 9 + R() * 3).applyMatrix4(M); eV.copy(v).multiplyScalar(0.80 + R() * 0.12).add(tmpV.set(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(14)); dust.emit(KIND.SPARK, eP, eV, { life: 0.3 + R() * 0.55, size: 0.05 + R() * 0.07, grow: 0, drag: 0.6, grav: -5 }); }
+  const gy = groundAt(jetPos.x, jetPos.z), agl = jetPos.y - gy, low = smooth(75, 14, agl) * smooth(60, 160, ac.V), sea = gy <= 0;
+  for (let n = due(1, 95 * low, dt); n > 0; n--) { const s = R() < 0.5 ? -1 : 1; eP.set(s * (2 + R() * 4), 0, 10 + R() * 10).applyMatrix4(M); eP.y = (sea ? 0 : groundAt(eP.x, eP.z)) + 1; eV.copy(v).multiplyScalar(0.22).add(tmpV.set(s * 7 + (R() - 0.5) * 9, 9 + R() * 13, (R() - 0.5) * 9)); dust.emit(KIND.MIST, eP, eV, { life: 1.1 + R() * 1.4, size: 3 + R() * 4, grow: 3, drag: 1.1, grav: sea ? -9 : -2, c: sea ? [1, 1.02, 1.05] : [0.62, 0.5, 0.36] }); }
+  const pull = Math.max(smooth(5.5, 8.5, ac.n), smooth(15, 24, ac.alpha)) * (1 - smooth(6000, 9000, ac.pos[1]));
+  for (let n = due(2, 80 * pull, dt); n > 0; n--) { const s = R() < 0.5 ? -1 : 1; eP.set(s * (0.9 + R() * 2.4), 0.25, 0.4 + R() * 2.2).applyMatrix4(M); eV.copy(v).multiplyScalar(0.93); dust.emit(KIND.MIST, eP, eV, { life: 0.22 + R() * 0.25, size: 1.5 + R() * 1.3, grow: 1.2, drag: 0.9, c: [1.1, 1.1, 1.15] }); }
+}
 function setDpr(v) { dpr = v; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
 function resize() {
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
@@ -387,7 +411,7 @@ function saveStats() {
 function onCrash() {
   const c = ac.crashed;
   state = 'over';
-  boom.fire(new THREE.Vector3(...c.at), new THREE.Vector3().fromArray(ac.vel), tSim);
+  const at = new THREE.Vector3(...c.at), vel = new THREE.Vector3().fromArray(ac.vel); dust.tick(tSim); if (c.into === 'sea') { dust.splash(at, vel); dust.explode(at, vel.clone().setY(0), 0.35); } else dust.explode(at, c.into === 'breakup' ? vel : vel.setY(Math.abs(vel.y) * 0.2));
   audio.crash(); audio.silence(); shake = 1.4;
   overReason = 'crash'; crashAt = tSim + 1.8;
   vapor.visible = false;
@@ -444,6 +468,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 function refreshTitle() {
   for (const b of $('realism').children) b.classList.toggle('on', b.dataset.v === settings.realism);
   for (const b of $('control').children) b.classList.toggle('on', b.dataset.v === settings.control);
+  for (const b of $('gfx').children) b.classList.toggle('on', b.dataset.v === settings.gfx);
   $('realismNote').textContent = REALISM[settings.realism].note;
   $('invert').classList.toggle('on', settings.invert); $('invert').setAttribute('aria-pressed', settings.invert);
   $('sound').classList.toggle('on', settings.sound); $('sound').setAttribute('aria-pressed', settings.sound);
@@ -466,7 +491,8 @@ function bindSeg(id, key) {
     settings[key] = b.dataset.v; saveSettings(); audio.click(); refreshTitle();
   });
 }
-bindSeg('realism', 'realism'); bindSeg('control', 'control');
+bindSeg('realism', 'realism'); bindSeg('control', 'control'); bindSeg('gfx', 'gfx');
+$('gfx').addEventListener('click', () => { settings.auto = 2; saveSettings(); post.cut(); });
 $('invert').addEventListener('click', () => { settings.invert = !settings.invert; saveSettings(); refreshTitle(); });
 $('sound').addEventListener('click', () => { settings.sound = !settings.sound; audio.enabled = settings.sound; saveSettings(); refreshTitle(); });
 $('sens').addEventListener('input', e => { settings.sens = +e.target.value; saveSettings(); });
@@ -505,4 +531,4 @@ show('title');
 requestAnimationFrame(t => { lastNow = t; document.body.classList.add('ready'); frame(t); });
 registerOffline(undefined, { reloadOnUpdate: () => state === 'title' });
 
-window.__sky = { ac, input, course, terrain, get state() { return state; }, fly, pause, resume, toMenu, settings, renderer, camera, get dpr() { return dpr; }, setView: v => (view = v) };
+window.__sky = { ac, input, course, terrain, get state() { return state; }, fly, pause, resume, toMenu, settings, renderer, camera, get dpr() { return dpr; }, setView: v => (view = v), place, groundAt, dust, post, volumetric, forest };

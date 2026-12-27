@@ -62,7 +62,7 @@ export const BODY = { blackout: 1.0, gloc: 1.35, glocTime: 8, recoverTime: 5 };
 
 export const START = { x: 0, y: 1500, z: 0, heading: 0, speed: 230, throttle: 0.72 };
 
-export const SUN = { elevation: 17, azimuth: 218 };   // degrees; azimuth from north, clockwise
+export const SUN = { elevation: 14, azimuth: 322 };   // degrees; azimuth from north, clockwise
 
 export const KT = 1.943844;   // m/s → knots
 export const FT = 3.28084;    // m → feet

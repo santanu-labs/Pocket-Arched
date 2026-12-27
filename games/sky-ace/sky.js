@@ -11,8 +11,8 @@ export const sunDir = new THREE.Vector3(
 
 // Light, in linear colour (ACES tone mapping brings it to the screen).
 export const LIGHT = {
-  sun: new THREE.Color(1.0, 0.87, 0.7).multiplyScalar(2.6),
-  sky: new THREE.Color(0.24, 0.34, 0.52),
+  sun: new THREE.Color(1.0, 0.80, 0.56).multiplyScalar(3.3),
+  sky: new THREE.Color(0.25, 0.36, 0.56),
   bounce: new THREE.Color(0.16, 0.14, 0.10),
   zenith: new THREE.Color(0.10, 0.26, 0.62),
   horizon: new THREE.Color(0.78, 0.74, 0.70),
@@ -36,25 +36,35 @@ export const U = {
 export const ATMOS_GLSL = /* glsl */`
 uniform vec3 uSunDir, uSunCol, uSkyCol, uBounce, uZenith, uHorizon, uGlow, uCam;
 uniform float uFog, uTime;
-vec3 skyColor(vec3 dir) {
-  float h = clamp(dir.y, -1.0, 1.0);
-  float t = pow(1.0 - max(h, 0.0), 5.0);
-  vec3 col = mix(uZenith, uHorizon, t);
-  float sd = max(dot(dir, uSunDir), 0.0);
-  col += uGlow * (pow(sd, 6.0) * 0.28 + pow(sd, 48.0) * 0.55) * (0.6 + 0.4 * t);
-  if (h < 0.0) col = mix(col, uHorizon * 0.82, min(1.0, -h * 5.0));
-  return col;
+// Sunlight scattered by air (Rayleigh: blue, all round) and by haze (Mie: warm, around the sun).
+const vec3 AIR = vec3(0.052, 0.118, 0.275);     // how much each colour scatters, straight up
+const float HAZE = 0.022;
+vec3 scatter(float mu, vec3 tau, float mass) {
+  float pr = 0.0597 * (1.0 + mu * mu);
+  float g = 0.78, pm = 0.0796 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
+  vec3 sunT = exp(-(AIR + HAZE) * 2.7);          // the low sun is already warm when it gets here
+  vec3 through = exp(-tau);
+  vec3 single = (AIR * pr + HAZE * pm) / (AIR + HAZE) * sunT * 12.0;
+  vec3 multi = vec3(0.15, 0.27, 0.52) * 0.55;    // light bounced around many times
+  return single * (1.0 - through) + multi * (1.0 - exp(-tau * 0.85));
 }
-// Aerial perspective: denser near the ground, tinted toward the sun.
+vec3 skyColor(vec3 dir) {
+  float h = max(dir.y, 0.0), mass = 1.0 / (h + 0.11);
+  vec3 col = scatter(dot(dir, uSunDir), (AIR + HAZE) * mass, mass);
+  return dir.y < 0.0 ? mix(col, col * 0.8, min(1.0, -dir.y * 5.0)) : col;
+}
+// Aerial perspective: blue light is lost first and scattered in first, so far mountains turn blue,
+// and gold toward the sun. A second, thin layer of mist lies in the valleys.
 vec3 applyFog(vec3 col, vec3 wp) {
   vec3 d = wp - uCam;
   float dist = length(d);
   vec3 dir = d / max(dist, 1.0);
   float hAvg = max(0.0, mix(uCam.y, wp.y, 0.5));
-  float dens = uFog * exp(-hAvg / 3200.0);
-  float f = 1.0 - exp(-dist * dens);
-  vec3 fc = skyColor(normalize(vec3(dir.x, max(dir.y, 0.0) * 0.15, dir.z)));
-  return mix(col, fc, f);
+  vec3 tau = (AIR * 1.5 + HAZE) * dist * uFog * 3.1 * exp(-hAvg / 3400.0);
+  float k = dir.y / 260.0, low = 1.7e-5 * exp(-max(uCam.y, 0.0) / 260.0) * (abs(k) > 1e-7 ? (1.0 - exp(-dist * k)) / k : dist);
+  tau += clamp(low, 0.0, 1.6) * 0.8;
+  vec3 inn = scatter(dot(normalize(vec3(dir.x, max(dir.y, 0.0) * 0.3, dir.z)), uSunDir), tau, 1.0);
+  return col * exp(-tau) + inn;
 }
 `;
 
@@ -91,6 +101,20 @@ export function makeNoiseTexture(size = 256) {
   return tex;
 }
 
+export function makeDetailTexture(size = 512) {
+  const lat = (cells, seed) => { const g = new Float32Array(cells * cells); let q = seed; for (let i = 0; i < g.length; i++) { q = (q * 16807) % 2147483647; g[i] = q / 2147483647; }
+    return (x, y) => { const X = x * cells, Y = y * cells, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), at = (m, n) => g[((n % cells + cells) % cells) * cells + ((m % cells + cells) % cells)]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
+  const L = [6, 13, 27, 55, 111, 223].map((c, i) => lat(c, 4001 + i * 71)), H = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size, wx = u + (L[0](u, v) - 0.5) * 0.09, wy = v + (L[0](v, u) - 0.5) * 0.09; let h = 0, a = 0.5;
+    for (let o = 0; o < 6; o++) { const n = L[o](wx, wy), r = 1 - Math.abs(2 * n - 1); h += a * (o < 4 ? r * r : n); a *= 0.55; }
+    H[y * size + x] = h;
+  }
+  const d = new Uint8Array(size * size * 4), at = (x, y) => H[((y + size) % size) * size + ((x + size) % size)], cl = q => Math.max(0, Math.min(255, Math.round(q)));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const o = (y * size + x) * 4; d[o] = cl(127.5 - (at(x + 1, y) - at(x - 1, y)) * 700); d[o + 1] = cl(127.5 - (at(x, y + 1) - at(x, y - 1)) * 700); d[o + 2] = cl(at(x, y) * 235); d[o + 3] = cl((L[2](x / size, y / size) * 0.6 + L[4](x / size, y / size) * 0.4) * 255); }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 export function createSky() {
   const geo = new THREE.SphereGeometry(1, 48, 24);
   const mat = new THREE.ShaderMaterial({
@@ -102,7 +126,7 @@ export function createSky() {
         vec3 dir = normalize(vDir);
         vec3 col = skyColor(dir);
         float sd = dot(dir, uSunDir);
-        col += uSunCol * 2.2 * smoothstep(0.99955, 0.9998, sd);   // the sun's disc
+        col += uSunCol * 9.0 * smoothstep(0.99955, 0.99985, sd) * smoothstep(-0.02, 0.01, dir.y);   // the sun's disc
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

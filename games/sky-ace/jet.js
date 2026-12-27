@@ -4,24 +4,51 @@ import * as THREE from '/vendor/three.min.js';
 
 const D2R = Math.PI / 180;
 
+// The skin: panels, seams, rivets, scratches, soot and markings, painted once onto two sheets
+// (seen from above, and from the side) and wrapped onto the airframe.
+function skin(side) {
+  const W = 1024, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); let q = side ? 77 : 41; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#d6d6d2'; g.fillRect(0, 0, W, H);
+  const X = v => side ? (v + 8.5) / 17 * W : (v + 5) / 10 * W, Y = v => side ? H - (v + 1.6) / 5.6 * H : (v + 8.5) / 17 * H;      // metres → pixels
+  // panels of slightly different age
+  const cuts = (lo, hi, step) => { const o = [lo]; while (o.at(-1) < hi) o.push(o.at(-1) + step * (0.6 + r() * 0.8)); return o; };
+  const xs = side ? cuts(-8.5, 8.5, 1.25) : cuts(-5, 5, 0.82), ys = side ? cuts(-1.6, 4, 0.55) : cuts(-8.5, 8.5, 1.15);
+  for (const x of xs) for (const y of ys) { const k = 196 + r() * 44 | 0, w = X(x + 1.4) - X(x), h = Math.abs(Y(y + 1.4) - Y(y)); g.fillStyle = `rgba(${k},${k},${k - 5},.55)`; g.fillRect(X(x), Math.min(Y(y), Y(y + 1.4)), w, h); }
+  for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '70,72,74' : '236,236,230'},${0.05 + r() * 0.10})`; g.beginPath(); g.ellipse(r() * W, r() * H, 10 + r() * 60, 5 + r() * 22, r() * 3, 0, 7); g.fill(); }
+  const line = (x0, y0, x1, y1) => { g.strokeStyle = 'rgba(30,31,34,.80)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(250,250,245,.30)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0 + 2, y0 + 2); g.lineTo(x1 + 2, y1 + 2); g.stroke(); const n = Math.hypot(x1 - x0, y1 - y0) / 11; g.fillStyle = 'rgba(40,40,44,.5)'; for (let i = 0; i < n; i++) { const t = i / n; g.fillRect(x0 + (x1 - x0) * t + 6, y0 + (y1 - y0) * t + 6, 1.8, 1.8); } };
+  for (const x of xs) for (let i = 0; i < ys.length - 1; i++) if (r() < 0.75) line(X(x), Y(ys[i]), X(x), Y(ys[i + 1])); for (const y of ys) for (let i = 0; i < xs.length - 1; i++) if (r() < 0.75) line(X(xs[i]), Y(y), X(xs[i + 1]), Y(y));
+  // grime streaming back from the seams, then scratches down to bare metal
+  for (let i = 0; i < 190; i++) { const x = r() * W, y = r() * H, L = 30 + r() * 120, e = side ? g.createLinearGradient(x, 0, x + L, 0) : g.createLinearGradient(0, y, 0, y + L); e.addColorStop(0, `rgba(48,42,36,${0.16 + r() * 0.24})`); e.addColorStop(1, 'rgba(48,42,36,0)'); g.fillStyle = e; side ? g.fillRect(x, y, L, 2 + r() * 6) : g.fillRect(x, y, 2 + r() * 6, L); }
+  for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * H, a = (side ? 0 : 1.57) + (r() - 0.5) * 1.1, L = 5 + r() * 34; g.strokeStyle = r() < 0.6 ? `rgba(250,250,250,${0.25 + r() * 0.5})` : `rgba(45,44,46,${0.25 + r() * 0.4})`; g.lineWidth = 0.7 + r(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  const soot = side ? g.createLinearGradient(X(4.6), 0, X(7.6), 0) : g.createLinearGradient(0, Y(5.2), 0, Y(8), 0); soot.addColorStop(0, 'rgba(38,32,28,0)'); soot.addColorStop(1, 'rgba(38,32,28,.72)'); g.fillStyle = soot; side ? g.fillRect(X(4.6), Y(1.1), W, Y(-1.6) - Y(1.1)) : g.fillRect(X(-1), Y(5.2), X(1) - X(-1), H);
+  // markings
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(26,28,33,.86)';
+  if (side) { g.save(); g.translate(X(4.75), Y(2.1)); g.scale(1, 3.1); g.font = '800 74px ui-monospace, Menlo, monospace'; g.fillText('07', 0, 0); g.restore(); g.save(); g.translate(X(-5.2), Y(0.12)); g.scale(1, 3.0); g.font = '800 34px ui-monospace, Menlo, monospace'; g.fillText('07', 0, 0); g.restore(); g.fillStyle = 'rgba(204,74,24,.92)'; g.fillRect(X(3.2), Y(3.62), X(6.8) - X(3.2), Y(3.02) - Y(3.62)); }
+  else { for (const s of [-1, 1]) { g.save(); g.translate(X(3.05 * s), Y(2.05)); g.scale(1.0, 0.59); g.font = '800 112px ui-monospace, Menlo, monospace'; g.fillText('07', 0, 0); g.restore(); g.fillStyle = 'rgba(204,74,24,.92)'; g.fillRect(Math.min(X(4.08 * s), X(4.8 * s)), Y(1.2), X(0.72) - X(0), Y(3.4) - Y(1.2)); g.fillStyle = 'rgba(26,28,33,.86)'; } g.fillStyle = 'rgba(30,31,34,.8)'; g.fillRect(X(-0.36), Y(-6.0), X(0.36) - X(-0.36), Y(-4.9) - Y(-6.0)); }
+  g.globalAlpha = 0.5; for (let i = 0; i < 90; i++) { g.fillStyle = '#c9c9c4'; g.fillRect(r() * W, r() * H, 1 + r() * 5, 1 + r() * 3); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+let skins = null;
 function bodyMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xa2a4a3, roughness: 0.55, metalness: 0.18, envMapIntensity: 0.55 });
-  // two-tone camouflage and panel lines, worked out from the position on the airframe
+  skins ||= [skin(false), skin(true)];
+  const m = new THREE.MeshStandardMaterial({ color: 0xd2d3cf, roughness: 0.5, metalness: 0.32, envMapIntensity: 0.9 });
   m.onBeforeCompile = sh => {
+    sh.uniforms.uTopT = { value: skins[0] }; sh.uniforms.uSideT = { value: skins[1] };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLoc; varying vec3 vLocN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position; vLocN = normal;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = (vec4(position, 1.0)).xyz; vLocN = normal;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vLoc; varying vec3 vLocN;
-        float pline(float v, float period) { float d = abs(fract(v / period) - 0.5) * period; float w = fwidth(v) * 0.9 + 0.004; return 1.0 - smoothstep(0.0, w, abs(d - period * 0.5)); }`)
+        varying vec3 vLoc; varying vec3 vLocN; uniform sampler2D uTopT, uSideT;
+        vec3 paint(vec3 p, float up) { vec3 a = texture2D(uTopT, vec2((p.x + 5.0) / 10.0, 1.0 - (p.z + 8.5) / 17.0)).rgb; float z = p.x < 0.0 ? p.z : p.z; vec3 b = texture2D(uSideT, vec2((z + 8.5) / 17.0, (p.y + 1.6) / 5.6)).rgb; return mix(b, a, up); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        float upw = smoothstep(0.45, 0.75, abs(normalize(vLocN).y)); vec3 pt = paint(vLoc, upw); float lum = dot(pt, vec3(0.33));
         float camo = sin(vLoc.z * 0.9 + sin(vLoc.x * 1.3) * 1.7) * cos(vLoc.x * 1.1 - vLoc.z * 0.37 + sin(vLoc.z * 0.5));
-        diffuseColor.rgb *= mix(1.0, 0.78, smoothstep(0.15, 0.35, camo));
-        float level = step(0.6, abs(vLocN.y));
-        float lines = max(pline(vLoc.z + 0.3, 1.15), pline(vLoc.x, 1.45) * level * step(1.0, abs(vLoc.x)));
-        diffuseColor.rgb *= 1.0 - 0.28 * lines;
-        diffuseColor.rgb *= 0.93 + 0.07 * smoothstep(-0.2, 0.6, vLocN.y);`);
+        diffuseColor.rgb *= pt * mix(1.0, 0.74, smoothstep(0.10, 0.45, camo)) * (0.86 + 0.14 * smoothstep(-0.2, 0.6, vLocN.y));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(0.62 - (lum - 0.55) * 0.75, 0.24, 0.85);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(lum), hy = dFdy(lum); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * 0.022); }`);
   };
   return m;
 }
@@ -63,7 +90,7 @@ function flameMaterial(inner) {
         float a = pow(1.0 - t, ${inner ? '1.4' : '2.2'}) * (0.75 + edge) * diamonds * uPower;
         vec3 hot = ${inner ? 'vec3(0.85, 0.9, 1.0)' : 'vec3(1.0, 0.55, 0.18)'};
         vec3 cool = vec3(1.0, 0.36, 0.08);
-        vec3 col = mix(hot, cool, smoothstep(0.1, 0.9, t)) * ${inner ? '2.4' : '1.5'};
+        vec3 col = mix(hot, cool, smoothstep(0.05, 0.8, t)) * ${inner ? '9.0' : '4.2'};
         gl_FragColor = vec4(col * a, a);
       }`,
   });
@@ -198,6 +225,8 @@ export function createJet() {
     flames.push(mesh);
   }
 
+  const burn = new THREE.PointLight('#ff8a3a', 0, 26, 1.6); burn.position.set(0, 0.7, 8.6); root.add(burn);
+
   // navigation and anti-collision lights
   const glow = glowTexture();
   const light = (color, x, y, z, size) => {
@@ -227,14 +256,15 @@ export function createJet() {
     brakeL.rotation.y = -S.brake * D2R; brakeR.rotation.y = S.brake * D2R;
     // engine glow and afterburner
     const hot = 0.03 * a.eng + 0.95 * a.ab;
-    heatMat.color.setRGB(Math.min(1, 0.03 + hot * 1.2), 0.008 + hot * hot * 0.5, 0.003 + hot * hot * 0.15);
+    heatMat.color.setRGB(Math.min(4.0, 0.03 + hot * 4.0), 0.008 + hot * hot * 1.6, 0.003 + hot * hot * 0.4);
     const flick = 0.92 + 0.08 * Math.sin(t * 61) * Math.sin(t * 37);
     flames.forEach((f, i) => {
       f.material.uniforms.uPower.value = a.ab * flick + (i === 0 ? a.eng * 0.12 : 0);
       f.material.uniforms.uTime.value = t;
-      f.scale.set(1, 1, (i === 0 ? 2.8 : 4.6) * (0.35 + a.ab * 0.75) * flick);
+      f.scale.set(1, 1, (i === 0 ? 3.6 : 6.4) * (0.35 + a.ab * 0.75) * flick);
       f.visible = a.ab > 0.01 || (i === 0 && a.eng > 0.85);
     });
+    burn.intensity = a.ab * 42 * flick;
     navL.material.opacity = navR.material.opacity = 0.9;
     const ph = t % 1.2;
     strobe.material.opacity = ph < 0.06 || (ph > 0.18 && ph < 0.24) ? 1 : 0;

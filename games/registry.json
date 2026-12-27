@@ -100,7 +100,11 @@
         "/games/sky-ace/audio.js",
         "/games/sky-ace/course.js",
         "/games/sky-ace/preview.js",
-        "/vendor/three.min.js"
+        "/vendor/three.min.js",
+        "/games/sky-ace/clouds.js",
+        "/games/sky-ace/forest.js",
+        "/games/sky-ace/particles.js",
+        "/games/sky-ace/post.js"
       ],
       "preview": "/games/sky-ace/preview.js"
     },
