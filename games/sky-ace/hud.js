@@ -24,7 +24,7 @@ export function createHud(canvas) {
   }
   function text(s, x, y, size = 15, align = 'center', color = GREEN, weight = 600) {
     ctx.font = font(size, weight); ctx.textAlign = align; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3.2; ctx.strokeStyle = SHADOW; ctx.strokeText(s, x, y);
+    ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.strokeStyle = SHADOW; ctx.strokeText(s, x, y);
     ctx.fillStyle = color; ctx.fillText(s, x, y);
   }
   function box(x, y, w, h, color = GREEN) { ctx.beginPath(); ctx.rect(x, y, w, h); stroke(color, 1.4); }
@@ -100,6 +100,41 @@ export function createHud(canvas) {
     if (label) text(label, px - Math.cos(a) * 30, py - Math.sin(a) * 26, 12, 'center', color);
   }
 
+  // a message, on as many lines as it needs, clear of the buttons
+  function note(s, x, y, room, size) {
+    ctx.font = font(size, 700); const lines = ['']; for (const w of s.split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (ctx.measureText(t).width > room && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+    lines.forEach((l, i) => text(l, x, y - (lines.length - 1 - i) * size * 1.35, size, 'center', GREEN, 700));
+  }
+  function diamond(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+
+  // Drone Hunt: the seeker's circle, a mark on every target, the lock, missiles left, score and clock
+  function huntHud(g, d, s, cx, cy, tx, ty) {
+    if (d.nose.vis) { ctx.beginPath(); ctx.arc(d.nose.x, d.nose.y, g.cone, 0, 7); ctx.setLineDash([3, 9]); stroke(g.lock?.locked ? RED : GREEN, 1.3); ctx.setLineDash([]); }
+    for (const t of g.targets) {
+      if (!t.onScreen || t.locking) continue;
+      const c = t.kind === 'gold' ? '#ffd84a' : t.inbound ? RED : AMBER;
+      if (t.inbound) { ctx.beginPath(); ctx.arc(t.x, t.y, 11 * s, 0, 7); } else if (t.kind === 'balloon') { ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(8, t.rad), 0, 7); } else diamond(t.x, t.y, Math.max(10 * s, t.rad * 1.2));
+      stroke(c, 1.5); text(t.dist, t.x, t.y + Math.max(11, t.rad) + 11 * s, 11 * s, 'center', c);
+    }
+    const L = g.lock;
+    if (L) {
+      const col = L.locked ? RED : AMBER, r = (L.locked ? 17 : 17 + 34 * (1 - L.k)) * s + L.rad * 0.8, q = r * 0.45;
+      ctx.save(); ctx.translate(L.x, L.y); if (!L.locked) ctx.rotate((1 - L.k) * 0.9);
+      ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(a * r, b * (r - q)); ctx.lineTo(a * r, b * r); ctx.lineTo(a * (r - q), b * r); }
+      stroke(col, L.locked ? 2.6 : 1.8); ctx.restore();
+      if (L.locked) { diamond(L.x, L.y, r * 0.62); stroke(RED, 1.6); }
+      text(L.locked ? 'LOCK  ' + L.dist : L.dist, L.x, L.y + r + 13 * s, 13 * s, 'center', col, 800);
+    }
+    if (g.arrow) edgeArrow(g.arrow.x, g.arrow.y, cx, cy, AMBER, g.arrow.dist);
+    const low = g.time <= 15;
+    text(g.clock, tx, ty, 20 * s, 'right', low && (d.t * 2) % 1 < 0.35 ? '#ffffff' : low ? RED : AMBER, 800);
+    text(g.score.toLocaleString('en-US'), tx, ty + 23 * s, 16 * s, 'right', GREEN);
+    text(`WAVE ${g.wave} · ${g.left} LEFT`, tx, ty + 42 * s, 11 * s, 'right', AMBER);
+    if (g.mult > 1) { text('×' + g.mult, tx, ty + 64 * s, 20 * s, 'right', '#ffd84a', 800); ctx.fillStyle = SHADOW; ctx.fillRect(tx - 46 * s, ty + 77 * s, 46 * s, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(tx - 46 * s * g.chainK, ty + 77 * s, 46 * s * g.chainK, 4); }
+    if (!d.touchUI) for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * 20 * s, y = H - 58; ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x + 3.5, y - 5); ctx.lineTo(x + 3.5, y + 6); ctx.lineTo(x + 7, y + 11); ctx.lineTo(x - 7, y + 11); ctx.lineTo(x - 3.5, y + 6); ctx.lineTo(x - 3.5, y - 5); ctx.closePath(); if (i < g.ammo) { ctx.fillStyle = GREEN; ctx.fill(); } else if (i === g.ammo) { ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(138,255,182,.45)'; ctx.fillRect(x - 8, y + 11 - 22 * g.reload, 16, 22); ctx.restore(); } stroke(GREEN, 1.1); }
+    if (g.flash) { text(g.flash, cx, cy - H * 0.25, 22 * s, 'center', g.flashColor, 800); if (g.sub) text(g.sub, cx, cy - H * 0.25 + 22 * s, 13 * s, 'center', '#ffffff', 700); }
+  }
+
   function draw(d) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -117,7 +152,7 @@ export function createHud(canvas) {
 
       // speed (left) and altitude (right)
       const off = Math.min(W * 0.32, 300 * s);
-      const lx = Math.max(cx - off, safeL + 56 * s), rx = Math.min(cx + off, W - safeR - 56 * s);
+      const lx = Math.max(cx - off, safeL + 56 * s), rx = Math.min(cx + off, W - safeR - 56 * s - (d.touchUI && H > W ? 62 : 0));
       box(lx - 44 * s, cy - 15 * s, 88 * s, 30 * s);
       text(String(Math.round(r.kias)), lx + 34 * s, cy + 1, 19 * s, 'right');
       text('KTS', lx - 40 * s, cy - 27 * s, 10 * s, 'left');
@@ -138,6 +173,8 @@ export function createHud(canvas) {
       if (r.agl * FT < 5000) text('R ' + Math.max(0, Math.round(r.agl * FT / 10) * 10), rx + 44 * s, cy + 48 * s, 13 * s, 'right', r.agl * FT < 500 ? AMBER : GREEN);
       if (d.fuel != null) text('FUEL ' + Math.round(d.fuel), rx + 44 * s, cy + 66 * s, 12 * s, 'right', d.fuel < 600 ? AMBER : GREEN);
 
+      const tx = W - safeR - 16 * s - (d.touchUI ? d.topRight : 0), ty = safeT + (d.touchUI ? (H > W ? 74 : 30) : 82);
+      if (d.hunt) huntHud(d.hunt, d, s, cx, cy, tx, ty);
       // ring course
       if (d.ring) {
         const g = d.ring;
@@ -151,7 +188,6 @@ export function createHud(canvas) {
           stroke(AMBER, 1.8);
           text(g.dist, g.x, g.y + rr + 13, 12, 'center', AMBER);
         } else edgeArrow(g.x, g.y, cx, cy, AMBER, g.dist);
-        const tx = W - safeR - 16 * s - (d.touchUI ? 70 : 0), ty = safeT + (d.touchUI ? 30 : 82);
         text(g.time, tx, ty, 18 * s, 'right', AMBER);
         text(`RING ${g.idx}/${g.total}`, tx, ty + 22 * s, 12 * s, 'right', AMBER);
         if (g.flash) text(g.flash, cx, cy - H * 0.22, 20 * s, 'center', g.flashColor || AMBER, 800);
@@ -167,7 +203,10 @@ export function createHud(canvas) {
       if (d.warn.overG && blink) { text('OVER G', cx, wy, 20 * s, 'center', AMBER, 800); wy -= 26 * s; }
       if (d.warn.damage) { text('AIRFRAME ' + d.warn.damage + '%', cx, wy, 15 * s, 'center', RED, 800); wy -= 22 * s; }
       if (d.warn.gcas && blink) text('AUTO-GCAS', cx, wy, 18 * s, 'center', GREEN, 800);
-      if (d.message) text(d.message, cx, H - 26 - (d.safe?.b || 0), 14 * s, 'center', GREEN, 700);
+      if (d.message) {
+        const tall = H > W, right = d.touchUI && !tall ? (d.hunt ? 244 : 150) + safeR : 16;
+        note(d.message, (W - right + 16) / 2, H - (d.touchUI && tall ? 128 : 26), W - right - 48, 14 * s);
+      }
     }
 
     // white-out inside cloud

@@ -86,3 +86,8 @@ Animals come through a door in your room; you turn around and photograph them. I
 - `clouds.js`: ray-marched 3D clouds and their shadows. `forest.js`: streamed trees. `particles.js`: GPU sparks, fire, smoke, spray.
 - `post.js`: clouds laid into the scene, bloom, motion blur, colour grade.
 - Graphics setting: Auto steps down (full, lighter clouds, flat clouds with no film effects) when frames are slow; Best and Smooth fix it.
+
+### Sky Ace: Drone Hunt
+
+- `hunt.js`: the rules, with no graphics: waves, seeker lock, homing missiles (proportional navigation), decoy flares, chains, clock and medals. All numbers to tune are in `HUNT`.
+- `targets.js`: balloons, unmanned target drones, missiles and smoke. There are no people in this mode.

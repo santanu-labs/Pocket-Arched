@@ -17,7 +17,8 @@ export function createInput(settings) {
     if (e.metaKey || e.altKey) return;
     if (GAME_KEYS.has(e.code)) { e.preventDefault(); keys.add(e.code); usedKeys = true; }
     if (e.repeat) return;
-    if (e.code === 'KeyC') emit('camera');
+    if (e.code === 'Space' || e.code === 'Enter') emit('fire');
+    else if (e.code === 'KeyC') emit('camera');
     else if (e.code === 'KeyP' || e.code === 'Escape') emit('pause');
     else if (e.code === 'KeyR') emit('recenter');
     else if (/^Digit[0-9]$/.test(e.code)) { const d = +e.code.slice(5); st.throttle = d === 0 ? 1 : d / 9 * 0.8; usedKeys = true; }
@@ -74,7 +75,7 @@ export function createInput(settings) {
       else if (settings.control === 'touch' && e.clientX < innerWidth * 0.6 && touch.stickId === null) {
         touch.stickId = e.pointerId; touch.sx = touch.x = e.clientX; touch.sy = touch.y = e.clientY;
         stickEl.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; stickEl.classList.add('on'); knobEl.style.transform = '';
-      } else return;
+      } else { if (settings.control === 'tilt' && e.clientX < innerWidth * 0.6) emit('fire'); return; }     // tilting: the free left side is a second trigger
       try { area.setPointerCapture(e.pointerId); } catch {}
       e.preventDefault();
     });
@@ -135,6 +136,7 @@ export function createInput(settings) {
       st.throttle = clamp(st.throttle + (rt - lt) * dt * 0.6, 0, 1);
       if (p.buttons[1]?.pressed) st.airbrake = true;
       const pressed = i => p.buttons[i]?.pressed;
+      if (pressed(0) && !p._a) emit('fire'); p._a = pressed(0);
       if (pressed(3) && !p._y) emit('camera'); p._y = pressed(3);
       if (pressed(9) && !p._s) emit('pause'); p._s = pressed(9);
     }

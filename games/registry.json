@@ -73,7 +73,7 @@
       "id": "sky-ace",
       "title": "Sky Ace",
       "tagline": "Fly a fighter. Tilt to steer.",
-      "description": "A fighter jet with real flight physics over mountains, valleys and sea. Thread 20 rings against the clock or fly free. Tilt your phone like a control stick, or use touch or keys.",
+      "description": "A fighter jet with real flight physics over mountains, valleys and sea. Lock on to drones and balloons, thread 20 rings against the clock, or fly free. Tilt your phone like a control stick, or use touch or keys.",
       "path": "/games/sky-ace/",
       "accent": "#ffb547",
       "tags": [
@@ -104,7 +104,9 @@
         "/games/sky-ace/clouds.js",
         "/games/sky-ace/forest.js",
         "/games/sky-ace/particles.js",
-        "/games/sky-ace/post.js"
+        "/games/sky-ace/post.js",
+        "/games/sky-ace/hunt.js",
+        "/games/sky-ace/targets.js"
       ],
       "preview": "/games/sky-ace/preview.js"
     },

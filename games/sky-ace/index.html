@@ -27,6 +27,7 @@
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <div id="thr" aria-label="Throttle"><div id="thrTrack"><div id="thrFill"></div><i class="detent"></i></div><span>AB</span><span class="lo">IDLE</span></div>
+  <button id="fireBtn" aria-label="Fire missile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 4v9l3.6 4v2H6v-2l3.6-4V6z"/></svg><b id="ammo">4</b></button>
   <button id="brakeBtn" class="pill" aria-label="Air brake">BRK</button>
 </div>
 
@@ -44,6 +45,7 @@
       <h1>Sky <span>Ace</span></h1>
       <p class="tag">Fly a fighter with real flight physics.</p>
       <button class="mode" data-fly="rings"><b>Ring Run</b><span>20 rings through the valleys, against the clock</span><em id="bestRing">No time yet</em></button>
+      <button class="mode hunt" data-fly="hunt"><b>Drone Hunt</b><span>Lock on, fire, chain hits. Balloons and robot drones only.</span><em id="bestHunt">New</em></button>
       <button class="mode alt" data-fly="free"><b>Free Flight</b><span>Open sky. Go supersonic, chase the mountains.</span></button>
       <p class="stat" id="statLine"></p>
     </div>

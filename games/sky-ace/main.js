@@ -15,6 +15,8 @@ import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCourse } from './course.js';
+import { createHunt, HUNT } from './hunt.js';
+import { createTargets } from './targets.js';
 import { store, scores, registerOffline } from '/shared/arcade.js';
 
 const $ = id => document.getElementById(id);
@@ -27,6 +29,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 const settings = Object.assign({ realism: 'pilot', control: null, invert: false, sens: 1, sound: true, view: 'chase', gfx: 'auto', auto: 2 }, S.get('settings', {}));
 if (!settings.control) settings.control = isTouch ? ('DeviceOrientationEvent' in window ? 'tilt' : 'touch') : 'keys';
 const best = S.get('best', {});            // per realism: { time, rings, medal }
+const bestHunt = S.get('hunt', {});       // per realism: { score, wave, medal }
 const stats = S.get('stats', { flights: 0, seconds: 0, km: 0 });
 const saveSettings = () => S.set('settings', settings);
 
@@ -64,6 +67,8 @@ const LEVEL = [null, { steps: 24, div: 4 }, { steps: 40, div: 3 }];
 const level = () => settings.gfx === 'auto' ? settings.auto : settings.gfx === 'high' ? 2 : 0;
 const course = createCourse(20); scene.add(course.group); course.group.visible = false;
 
+const hunt = createHunt(groundAt), targets = createTargets(dust); scene.add(targets.group); jet.root.add(targets.rails); targets.group.visible = targets.rails.visible = false;
+
 const ac = new Aircraft('arcade');
 const input = createInput(settings);
 const audio = createAudio(); audio.enabled = settings.sound;
@@ -71,12 +76,12 @@ const hud = createHud($('hud'));
 
 // ---------------- state ----------------
 let state = 'title';          // title | flying | paused | over
-let mode = 'rings';           // rings | free
+let mode = 'rings';           // rings | hunt | free
 let view = settings.view;
 let tSim = 0, flightT = 0, acc = 0, lastNow = performance.now();
 let crashAt = 0, overReason = null, penalty = 0, missCount = 0;
 let flash = null, flashUntil = 0, flashColor = null, message = null, messageUntil = 0;
-let shake = 0, wakeLock = null;
+let shake = 0, wakeLock = null, flashSub = null, simK = 1;
 
 const prevPos = new THREE.Vector3(), curPos = new THREE.Vector3(), prevQ = new THREE.Quaternion(), curQ = new THREE.Quaternion();
 const jetPos = new THREE.Vector3(), jetQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
@@ -88,6 +93,7 @@ function startPose() {
     const y = Math.max(650, groundAt(0, 2600) + 380);
     return { x: 0, y, z: 2600, heading: 0, speed: 215, throttle: 0.72 };
   }
+  if (mode === 'hunt') { const y = Math.max(1400, groundAt(0, 2600) + 600); return { x: 0, y, z: 2600, heading: 0, speed: 225, throttle: 0.76 }; }
   return { ...START };
 }
 
@@ -128,6 +134,7 @@ function simulate(dt) {
       flightT += STEP;
       if (m0 < 1 && ac.mach >= 1) { audio.boom(); shake = Math.max(shake, 0.5); }
       if (mode === 'rings') { const at = course.next?.pos; const r = course.check(stepPrev, stepCur.fromArray(ac.pos)); if (r === 'hit' && at) dust.ring(at); if (r) onRing(r); }
+      if (mode === 'hunt' && !ac.crashed) for (const e of hunt.step(STEP, ac)) onHunt(e);
       if (ac.crashed) { onCrash(); break; }
     } else if (ac.crashed && state === 'title') { place({ ...START, y: 1800 }); }
     acc -= STEP; n++;
@@ -142,7 +149,25 @@ function onRing(r) {
   else { audio.miss(); penalty += 5; missCount++; showFlash('MISSED  +5 s', '#ff5a4e'); }
   if (course.done) finishCourse();
 }
-function showFlash(t, c) { flash = t; flashColor = c; flashUntil = tSim + 1.4; }
+function showFlash(t, c, sub = null, sec = 1.4) { flash = t; flashColor = c; flashSub = sub; flashUntil = tSim + sec; }
+
+const KNOCK = { drone: 'DRONE DOWN', gold: 'GOLDEN DRONE', balloon: 'POP' }, buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+function onHunt(e) {
+  if (e.type === 'fire') { audio.launch(); shake = Math.max(shake, 0.25); buzz(30); }
+  else if (e.type === 'nolock') { audio.empty(); showFlash('NO LOCK', '#ffc24a', 'Hold a target inside the circle', 1); }
+  else if (e.type === 'empty') { audio.empty(); showFlash('RELOADING', '#ffc24a', null, 0.8); }
+  else if (e.type === 'bust') {
+    targets.bust(e); const near = 1 - smooth(60, 700, jetPos.distanceTo(tmpV.fromArray(e.at)));
+    e.kind === 'balloon' ? audio.pop(e.mult) : audio.hit(e.kind === 'gold'); shake = Math.max(shake, near * 0.8); buzz(e.kind === 'balloon' ? 20 : 45);
+    showFlash(`${e.how === 'pop' ? 'FLEW THROUGH IT' : e.how === 'bump' ? 'RAMMED' : e.long ? 'LONG SHOT' : KNOCK[e.kind]}  +${e.pts}`, e.kind === 'gold' ? '#ffd84a' : '#8affb6', `+${e.time} s${e.mult > 1 ? `  ·  ×${e.mult} chain` : ''}`);
+  }
+  else if (e.type === 'ground') { const at = new THREE.Vector3(...e.at); dust.explode(at, tmpV.set(0, 0, 0), 0.22); }
+  else if (e.type === 'flare') { targets.flares(e); showFlash('DECOY FLARES', '#ff5a4e', 'It shook off your missile', 1.2); }
+  else if (e.type === 'cleared') { audio.wave(); showFlash(`WAVE ${e.n} CLEAR  +${e.pts}`, '#ffd84a', `+${e.time} s`, 1.8); }
+  else if (e.type === 'wave') showFlash(`WAVE ${e.n}`, '#ffc24a', e.n % 3 === 0 ? 'A golden drone is out there' : e.n === 2 ? 'Drones move: keep them in the circle' : e.n === 5 ? 'Drones now carry decoy flares' : null, 2.2);
+  else if (e.type === 'over') { state = 'over'; overReason = 'time'; crashAt = tSim + 0.8; audio.finish(); }
+}
+function fire() { if (state === 'flying' && mode === 'hunt' && !ac.crashed && ac.glocT <= 0) hunt.fire(ac); }
 function showMessage(t, sec = 4) { message = t; messageUntil = tSim + sec; }
 
 // ---------------- cameras ----------------
@@ -243,8 +268,18 @@ function hudFrame() {
       if (!pr.vis) { const c = tmpV.copy(nr.pos).project(camera); ring.x = innerWidth / 2 - c.x * innerWidth * 10; ring.y = innerHeight / 2 + c.y * innerHeight * 10; }
     }
   }
-  const w = warnings();
-  hud.draw({
+  let hg = null;
+  if (mode === 'hunt' && state === 'flying') {
+    const px = (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360), km = m => (m > 950 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
+    const mark = t => { const p = look.set(t.prev[0] + (t.pos[0] - t.prev[0]) * simK, t.prev[1] + (t.pos[1] - t.prev[1]) * simK, t.prev[2] + (t.pos[2] - t.prev[2]) * simK), d = camera.position.distanceTo(p), o = project(p); if (!o.vis) { o.x = innerWidth - o.x; o.y = innerHeight - o.y; o.x = innerWidth / 2 + (o.x - innerWidth / 2) * 10; o.y = innerHeight / 2 + (o.y - innerHeight / 2) * 10; } return Object.assign(o, { d, dist: km(d), rad: (t.kind === 'balloon' ? 17 : 7) * px / d, kind: t.kind, inbound: !!t.hunted?.live, locking: t === hunt.lock.target }); };
+    const list = hunt.targets.filter(t => t.alive).map(mark), L = hunt.lock, lm = L.target && list.find(t => t.locking), free = list.filter(t => !t.inbound);
+    hg = { targets: list, lock: lm ? { ...lm, k: L.k, locked: L.locked } : null, arrow: free.length && !free.some(t => t.onScreen) ? free.reduce((a, b) => (a.d < b.d ? a : b)) : null, cone: HUNT.cone * ppd,
+      time: hunt.time, clock: hunt.time < 15 ? hunt.time.toFixed(1) : fmtTime(hunt.time).replace(/\.\d$/, ''), score: hunt.score, wave: hunt.wave, left: hunt.left, mult: hunt.mult, chainK: hunt.chainK, ammo: hunt.ammo, reload: hunt.reload ? 1 - hunt.reload / HUNT.reload : 0, flash: tSim < flashUntil ? flash : null, sub: flashSub, flashColor };
+    const b = $('fireBtn'), cls = L.locked && hunt.ammo ? 'locked' : hunt.ammo ? '' : 'none'; if (b.className !== cls) b.className = cls; if ($('ammo').textContent !== String(hunt.ammo)) $('ammo').textContent = hunt.ammo;
+    const sec = Math.ceil(hunt.time); if (sec !== lastSec) { lastSec = sec; if (sec > 0 && sec <= 10) audio.tick(); }
+  }
+  const w = warnings(); if (hg) w.lock = hg.lock ? (hg.lock.locked ? 2 : 1) : 0;
+  hud.draw({ hunt: hg, topRight: settings.control === 'tilt' ? 122 : 70,
     t: tSim, r, cockpit: view === 'cockpit' && state === 'flying' && !ac.crashed,
     camPitch, camRoll, ppd, fpm, nose, ring, warn: w,
     fuel: ac.R.fuel ? ac.fuel : null,
@@ -256,7 +291,7 @@ function hudFrame() {
 
 // What the pilot can see: colour drains, the tunnel closes, then black (still conscious);
 // staying there ends in G-LOC, and coming round takes a few seconds.
-let lastFilter = '';
+let lastFilter = '', lastSec = 0;
 function vision() {
   const st = ac.gStress;
   let black = smooth(0.93, 1.0, st), blackText = null, subText = null;
@@ -288,7 +323,7 @@ function frame(now) {
   if (rawDt < 0.25) ftAvg += (rawDt * 1000 - ftAvg) * 0.05;     // a pause or a switch of app is not a slow frame
   if (state === 'flying') input.update(dt);
   const running = state === 'flying' || state === 'title' || state === 'over';
-  const alpha = running ? simulate(dt) : 1;
+  const alpha = simK = running ? simulate(dt) : 1;
   jetPos.lerpVectors(prevPos, curPos, alpha); jetQ.slerpQuaternions(prevQ, curQ, alpha);
   jet.root.position.copy(jetPos); jet.root.quaternion.copy(jetQ);
   jet.root.visible = !ac.crashed && !(view === 'cockpit' && state === 'flying');
@@ -318,7 +353,7 @@ function frame(now) {
     vapor.visible = vc > 0.01; vapor.material.uniforms.uA.value = vc; vapor.material.uniforms.uTime.value = tSim;
   }
   tipL.update(camera.position, tSim); tipR.update(camera.position, tSim); contrail.update(camera.position, tSim);
-  dust.tick(tSim); if (running) effects(dt); dust.flush();
+  dust.tick(tSim); if (running) effects(dt); if (mode === 'hunt' && state !== 'title') targets.sync(hunt, state === 'flying' ? alpha : 1, camera.position, tSim, running ? dt : 0); dust.flush();
   course.pulse(tSim);
 
   if (lv) { const calm = state === 'title' ? 0.35 : 1; post.render(scene, camera, dt, { ...LEVEL[lv], blur: running ? calm : 0, heat: ac.ab || 0 }); }
@@ -369,16 +404,18 @@ async function fly(m) {
     }
   }
   ac.setRealism(settings.realism);
-  course.group.visible = mode === 'rings';
+  course.group.visible = mode === 'rings'; targets.group.visible = targets.rails.visible = mode === 'hunt'; targets.clear(); document.body.dataset.mode = mode;
   if (mode === 'rings') { const p = startPose(); course.build({ x: p.x, y: p.y, z: p.z }, p.heading, 7); }
   place(startPose());
+  if (mode === 'hunt') { hunt.start(ac, settings.realism); flashUntil = 0; }
   flightT = 0; penalty = 0; missCount = 0; overReason = null;
   state = 'flying';
   show(null);
   document.body.classList.add('flying');
   document.body.dataset.control = settings.control;
   if (settings.control === 'tilt') input.recenter();
-  showMessage(settings.control === 'tilt' ? 'Tilt to bank · tip the top toward you to climb' : settings.control === 'touch' ? 'Drag on the left to steer · right edge is the throttle' : 'S / ↓ climbs · W / ↑ dives · A D roll · Shift Ctrl throttle', 5);
+  if (mode === 'hunt') showMessage(`Hold a target in the circle until it turns red, then ${settings.control === 'keys' ? 'press Space' : settings.control === 'tilt' ? 'tap FIRE or the left side' : 'tap FIRE'}`, 7);
+  else showMessage(settings.control === 'tilt' ? 'Tilt to bank · tip the top toward you to climb' : settings.control === 'touch' ? 'Drag on the left to steer · right edge is the throttle' : 'S / ↓ climbs · W / ↑ dives · A D roll · Shift Ctrl throttle', 5);
   stats.flights++; S.set('stats', stats);
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { wakeLock = null; }
 }
@@ -395,7 +432,7 @@ function resume() {
 function toMenu() {
   state = 'title'; show('title');
   document.body.classList.remove('flying');
-  course.group.visible = false;
+  course.group.visible = targets.group.visible = targets.rails.visible = false; targets.clear(); document.body.dataset.mode = '';
   ac.setRealism('arcade');
   place({ ...START, y: 1800 });
   audio.silence();
@@ -423,6 +460,18 @@ function finishCourse() {
 
 function medalFor(time, par) { return time <= par ? 'gold' : time <= par * 1.15 ? 'silver' : time <= par * 1.35 ? 'bronze' : null; }
 
+// Drone Hunt keeps its score however the flight ended
+function huntResult() {
+  const M = HUNT.medals, sc = hunt.score, medal = sc >= M.gold ? 'gold' : sc >= M.silver ? 'silver' : sc >= M.bronze ? 'bronze' : null, key = settings.realism, prev = bestHunt[key], isBest = sc > 0 && (!prev || sc > prev.score);
+  if (sc > 0) scores.submit('sky-ace', sc, { mode: 'hunt', wave: hunt.wave, realism: key });
+  if (isBest) { bestHunt[key] = { score: sc, wave: hunt.wave, medal }; S.set('hunt', bestHunt); }
+  const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  $('rLine').textContent = `${$('rLine').textContent} ${sc.toLocaleString('en-US')} points · wave ${hunt.wave} · ${n(hunt.drones, 'drone')}, ${n(hunt.balloons, 'balloon')}${hunt.shots ? ` · ${Math.round(100 * hunt.hits / hunt.shots)}% of missiles hit` : ''}`.trim();
+  $('rMedal').hidden = !medal; $('rMedal').className = 'medal ' + (medal || ''); $('rMedal').textContent = medal ? medal[0].toUpperCase() + medal.slice(1) : '';
+  const next = !medal ? ['Bronze', M.bronze] : medal === 'bronze' ? ['Silver', M.silver] : medal === 'silver' ? ['Gold', M.gold] : null;
+  $('rBest').hidden = false; $('rBest').textContent = [isBest ? `New best on ${REALISM[key].label}` : prev ? `Best on ${REALISM[key].label}: ${prev.score.toLocaleString('en-US')}` : '', next ? `${next[0]} at ${next[1].toLocaleString('en-US')}` : ''].filter(Boolean).join(' · ');
+}
+
 function showResult() {
   const r = $('result');
   const kias = Math.round((ac.crashed?.speed || ac.V) * KT);
@@ -440,7 +489,9 @@ function showResult() {
       $('rLine').textContent = `at ${kias} knots${rings}.`;
     }
     $('rMedal').hidden = true; $('rBest').textContent = ''; $('rBest').hidden = true;
-  } else {
+    if (mode === 'hunt') huntResult();
+  } else if (overReason === 'time') { $('rTitle').textContent = 'Time’s up'; $('rLine').textContent = ''; huntResult(); }
+  else {
     const time = flightT + penalty;
     const par = course.length / 235 + 8;
     const medal = missCount ? (medalFor(time, par) === 'gold' ? 'silver' : medalFor(time, par)) : medalFor(time, par);
@@ -477,11 +528,12 @@ function refreshTitle() {
   const help = {
     tilt: 'Hold the phone sideways like a control stick. Tilt it to bank; tip the top toward you to climb, away to dive. Slide the right edge for throttle.',
     touch: 'Drag on the left side to steer: down to climb, up to dive. Slide the right edge for throttle.',
-    keys: 'S / ↓ climb · W / ↑ dive · A D / ← → roll · Q E rudder · Shift / Ctrl throttle (or 1–9, 0 = afterburner) · B air brake · C view · P pause',
+    keys: 'S / ↓ climb · W / ↑ dive · A D / ← → roll · Q E rudder · Shift / Ctrl throttle (or 1–9, 0 = afterburner) · Space fire · B air brake · C view · P pause',
   };
   $('help').textContent = help[settings.control];
   const b = best[settings.realism];
   $('bestRing').textContent = b ? `Best ${fmtTime(b.time)}${b.medal ? ' · ' + b.medal : ''}` : 'No time yet';
+  const bh = bestHunt[settings.realism]; $('bestHunt').textContent = bh ? `Best ${bh.score.toLocaleString('en-US')} · wave ${bh.wave}${bh.medal ? ' · ' + bh.medal : ''}` : 'New';
   $('statLine').textContent = stats.flights ? `${stats.flights} flights · ${Math.round(stats.seconds / 60)} min · ${Math.round(stats.km)} km flown` : '';
 }
 
@@ -509,6 +561,8 @@ $('again').addEventListener('click', () => fly(mode));
 $('toTitle').addEventListener('click', toMenu);
 input.on('pause', () => (state === 'flying' ? pause() : state === 'paused' ? resume() : null));
 input.on('camera', toggleView);
+input.on('fire', fire);
+$('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fire(); });
 input.on('recenter', () => input.recenter());
 function toggleView() { if (state !== 'flying') return; view = view === 'chase' ? 'cockpit' : 'chase'; settings.view = view; saveSettings(); camInit = true; }
 document.addEventListener('visibilitychange', () => {
@@ -531,4 +585,4 @@ show('title');
 requestAnimationFrame(t => { lastNow = t; document.body.classList.add('ready'); frame(t); });
 registerOffline(undefined, { reloadOnUpdate: () => state === 'title' });
 
-window.__sky = { ac, input, course, terrain, get state() { return state; }, fly, pause, resume, toMenu, settings, renderer, camera, get dpr() { return dpr; }, setView: v => (view = v), place, groundAt, dust, post, volumetric, forest };
+window.__sky = { ac, input, course, terrain, get state() { return state; }, fly, pause, resume, toMenu, settings, renderer, camera, get dpr() { return dpr; }, setView: v => (view = v), place, groundAt, dust, post, volumetric, forest, hunt, targets, fire };

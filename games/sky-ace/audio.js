@@ -74,6 +74,7 @@ export function createAudio() {
     if (warnState.pullUp) { const ph = (t * 2.2) % 1; set(warn.o.frequency, ph < 0.5 ? 620 + ph * 900 : 1070, 0.01); set(warn.g.gain, ph < 0.85 ? 0.07 : 0, 0.01); }
     else if (warnState.stall) { set(warn.o.frequency, 420, 0.01); set(warn.g.gain, (t * 6) % 1 < 0.5 ? 0.06 : 0, 0.01); }
     else if (warnState.overG) { set(warn.o.frequency, (t * 8) % 1 < 0.5 ? 1250 : 950, 0.005); set(warn.g.gain, 0.05, 0.01); }
+    else if (warnState.lock) { const on = warnState.lock === 2; set(warn.o.frequency, on ? 1180 : 760, 0.005); set(warn.g.gain, on ? 0.022 : (t * 7) % 1 < 0.5 ? 0.02 : 0, 0.01); }   // the seeker: chirps, then a steady tone
     else set(warn.g.gain, 0, 0.02);
   }
 
@@ -102,6 +103,12 @@ export function createAudio() {
     finish() { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.5, 'triangle', 0.14), i * 110)); },
     boom() { burst(1.2, 180, 0.9); blip(60, 0.8, 'sine', 0.5, 0.5); },
     crash() { burst(2.4, 400, 1.2); blip(90, 1.6, 'sawtooth', 0.4, 0.3); },
+    launch() { burst(1.3, 1500, 0.55); burst(0.5, 4500, 0.25); blip(170, 0.7, 'sawtooth', 0.12, 0.45); },
+    hit(big) { burst(big ? 1.6 : 1.1, 420, big ? 0.9 : 0.6); blip(95, 0.6, 'sine', 0.35, 0.45); },
+    pop(n = 1) { burst(0.16, 3200, 0.6); blip(520 * (1 + n * 0.12), 0.22, 'triangle', 0.16, 1.8); },
+    empty() { blip(180, 0.09, 'square', 0.06); },
+    wave() { [523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'triangle', 0.13), i * 90)); },
+    tick() { blip(980, 0.06, 'square', 0.06); },
     click() { blip(1400, 0.05, 'square', 0.05); },
     silence() { if (!ctx) return; [eng.g.gain, eng.rg.gain, ab.g.gain, wind.g.gain, warn.g.gain].forEach(p => set(p, 0, 0.15)); },
     suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); },
