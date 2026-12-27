@@ -11,21 +11,21 @@ import { sounds } from './sound.js';
 import { Film, canFilm, shareFile } from './replay.js';
 
 const $ = id => document.getElementById(id), S = store('loud-bird'), body = document.body, wait = s => new Promise(f => setTimeout(f, s * 1000));
-const set = S.get('settings', { voice: true, camera: true, sound: true, film: true }); set.ambience = false; const stars = S.get('stars', {}), save = () => S.set('settings', set);
+const set = S.get('settings', { camera: true, sound: true, film: true }); set.ambience = false; const stars = S.get('stars', {}), save = () => S.set('settings', set);
 const total = () => Object.values(stars).reduce((a, s) => a + s.n, 0), mine = () => COATS[Math.min(S.get('coat', 0), COATS.length - 1)], num = n => Math.round(n).toLocaleString('en-US'), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // ---------- picture ----------
 const canvas = $('gl'), R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
 const world = new World(R), bird = new Bird(LIGHT), voice = new Voice($('cam')), audio = sounds(set), film = new Film(); world.scene.add(bird.root); world.near = 1; world.close = true;
-if (voice && S.get('cal', null)) voice.cal = { ...FRESH, ...S.get('cal') };
+if (S.get('cal', null)) voice.cal = { ...FRESH, ...S.get('cal') };
 let dpr = Math.min(2, devicePixelRatio || 1), W = 0, H = 0; function fit() { W = innerWidth; H = innerHeight; R.setPixelRatio(dpr); R.setSize(W, H, false); world.size(W, H); } fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
 let coatNow = null; function wear(c) { if (c !== coatNow) { bird.coat(c); coatNow = c; } }
 function face() { const on = voice.cam && !['title', 'map', 'coats', 'party'].includes(state); body.classList.toggle('face', on); world.sky(!on); }
 
 // ---------- screens ----------
 let state = 'title', G = null, run = null, token = 0, time = 0;
-const SCREENS = ['title', 'map', 'coats', 'party', 'check', 'pass', 'paused', 'result'];
-function go(s) { state = s; body.dataset.state = s; for (const id of SCREENS) $(id).hidden = id !== s; world.close = !['play', 'paused', 'result'].includes(s); if (s !== 'play') { $('count').textContent = ''; voice.hold.walk = voice.hold.jump = false; } face(); }
+const SCREENS = ['title', 'map', 'coats', 'party', 'check', 'mic', 'pass', 'paused', 'result'];
+function go(s) { state = s; body.dataset.state = s; for (const id of SCREENS) $(id).hidden = id !== s; world.close = !['play', 'paused', 'result'].includes(s); if (s !== 'play') { $('count').textContent = ''; } face(); }
 let toastT; function say(t, s = 2.4) { clearTimeout(toastT); $('toast').textContent = t; $('toast').classList.add('on'); toastT = setTimeout(() => $('toast').classList.remove('on'), s * 1000); }
 const button = (html, on, cls = '') => { const b = document.createElement('button'); b.innerHTML = html; b.className = cls; b.addEventListener('click', on); return b; };
 const starText = n => [0, 1, 2].map(i => (i < n ? '<i>★</i>' : '★')).join('');
@@ -38,9 +38,9 @@ function title() {
 const nextLevel = () => { const i = LEVELS.findIndex((_, n) => !stars[n]); return i < 0 ? LEVELS.length : i; };
 function toggles() {
   for (const b of document.querySelectorAll('.toggle')) b.setAttribute('aria-pressed', !!set[b.dataset.set]); for (const b of document.querySelectorAll('[data-set="film"]')) b.hidden = !canFilm();
-  $('setNote').textContent = set.voice ? (set.camera ? 'Your voice and face never leave this phone. A replay is kept only if you save it.' : 'Your voice never leaves this phone.') : 'Quiet mode: hold the buttons instead of shouting.';
+  $('setNote').textContent = set.camera ? 'Your voice and face never leave this phone. A replay is kept only if you save it.' : 'Your voice never leaves this phone.';
 }
-for (const b of document.querySelectorAll('.toggle')) b.addEventListener('click', () => { const k = b.dataset.set; set[k] = !set[k]; save(); if (k === 'sound') audio.set('sound', set.sound); if (k === 'voice' || k === 'camera') voice.close(); toggles(); face(); });
+for (const b of document.querySelectorAll('.toggle')) b.addEventListener('click', () => { const k = b.dataset.set; set[k] = !set[k]; save(); if (k === 'sound') audio.set('sound', set.sound); if (k === 'camera') voice.close(); toggles(); face(); });
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => ({ map, coats, party: () => go('party') })[b.dataset.go]());
 for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
 for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => begin({ mode: b.dataset.mode }));
@@ -57,17 +57,27 @@ function coats() {
 function daily() { const d = S.get('daily', {}), t = today(); if (d.date === t) return d; const y = today(new Date(Date.now() - 864e5)); return { date: t, time: 0, falls: 0, streak: d.date === y && d.time ? d.streak : 0 }; }
 
 // ---------- starting ----------
+// Get the microphone (and camera) going. Android puts its own permission box over the game, which looks as if the player
+// had left, so wait until the game is in front again and make sure the sound is still arriving.
+const shown = async () => { while (document.hidden) await wait(0.1); }; let asking = false;
+async function listen(me) {
+  const good = () => voice.live && voice.mic && (voice.cam || !set.camera || voice.camWhy); asking = true;
+  try { for (let i = 0; i < 3 && !(good() && await voice.alive()); i++) { await voice.open(audio.context(), { camera: set.camera }, i > 0); if (me !== token) { voice.close(); return false; } await shown(); await wait(0.15); audio.back(); audio.poke(); if (!voice.mic && /NotAllowed|Security|NotSupported/.test(voice.why)) break; } }
+  finally { asking = false; }
+  if (me !== token) return false; const ok = voice.mic && voice.live && await voice.alive(); if (me !== token) return false; body.classList.toggle('mic', ok); face(); if (ok && set.camera && !voice.cam) say('Playing without the camera. Allow it in the browser’s site settings.', 4); return ok;
+}
+async function noMic(me) {
+  const off = await voice.blocked('microphone'), w = voice.why || 'Silent', denied = off || /NotAllowed|Security/.test(w), android = /Android/i.test(navigator.userAgent); if (me !== token) return; voice.close(); go('mic');
+  $('mHead').textContent = denied ? 'Pip can’t hear you' : w === 'NotSupported' ? 'This browser has no microphone' : 'The microphone didn’t start';
+  $('mNote').textContent = denied ? 'The microphone is blocked for this game. Turn it on once and you’re set:' : w === 'NotSupported' ? 'Open the game in Chrome or Safari:' : 'Another app may be using it:';
+  const steps = denied ? (android ? ['Tap the icon left of the web address, then Permissions.', 'Switch on Microphone and Camera.', 'Not there, or using the installed app? Phone Settings › Apps › Chrome › Permissions › Microphone › Allow.'] : ['Open the browser’s settings for this website.', 'Set Microphone and Camera to Allow.']) : w === 'NotSupported' ? ['Copy the address pocket-arcadee.vercel.app', 'Paste it in Chrome or Safari.'] : ['Close calls, voice recorders and other apps that listen.', 'Check that the phone’s own microphone switch is on.', 'Come back and try again.'];
+  $('mSteps').replaceChildren(...steps.map(t => Object.assign(document.createElement('li'), { textContent: t }))); $('mCode').textContent = `Code: ${w}`;
+}
 async function begin(o) {
-  const me = ++token, need = { mic: set.voice, camera: set.camera }; audio.unmute(set.voice); film.drop(); clearFilm();
-  G = { ...o }; if (o.mode === 'party') Object.assign(G, { turn: 0, seed: (Math.random() * 1e9) | 0, all: [], cals: [] });
-  if ((need.mic || need.camera) && !(voice.live && voice.mic === need.mic && (voice.cam || !need.camera || voice.why === 'camera'))) {
-    await voice.open(audio.context(), need); if (me !== token) return; audio.poke();
-    if (need.mic && !voice.mic) { say(/NotAllowed|Permission/.test(voice.why) ? 'Microphone is off, so use the buttons. You can allow it in your browser settings.' : 'No microphone found, so use the buttons.', 5); audio.unmute(false); }
-    else if (need.camera && !voice.cam) say('Playing without the camera.');
-  }
-  body.classList.toggle('mic', voice.mic); body.classList.toggle('tap', !voice.mic);
+  const me = ++token; audio.unmute(true); film.drop(); clearFilm(); G = { ...o }; if (o.mode === 'party') Object.assign(G, { turn: 0, seed: (Math.random() * 1e9) | 0, all: [], cals: [] });
+  $('mGo').onclick = () => begin(o); if (!await listen(me)) { if (me === token) noMic(me); return; }
   if (G.mode === 'party') return pass(me);
-  if (voice.mic && !S.get('cal', null)) { if (!await check(me)) return; }
+  if (!S.get('cal', null)) { if (!await check(me)) return; }
   play(me);
 }
 let skip = false; $('cSkip').addEventListener('click', () => { skip = true; });
@@ -77,16 +87,16 @@ async function check(me, who) {
   if (me !== token) return false; if (ok) { if (!who) S.set('cal', voice.cal); if (!voice.heard) $('cNote').textContent = 'I could hardly hear you. Hold the phone closer if Pip won’t walk.'; bird.bump(4); audio.chirp(); await wait(voice.heard ? 0.8 : 2.4); } else voice.cal = { ...FRESH, ...S.get('cal', {}) }; return me === token;
 }
 const NAMES = i => `Player ${i + 1}`, tint = i => COATS[[0, 1, 2, 4][i]];
-function pass(me) { stage(); wear(tint(G.turn)); go('pass'); $('pHead').textContent = NAMES(G.turn); $('pNote').textContent = G.turn ? `Pass the phone. ${NAMES(leader())} leads with ${best().toFixed(1)} s.` : 'You go first. We’ll check your voice, then sing!'; $('pGo').onclick = async () => { audio.poke(); if (voice.mic) { if (!await check(me, NAMES(G.turn))) return; } play(me); }; }
+function pass(me) { stage(); wear(tint(G.turn)); go('pass'); $('pHead').textContent = NAMES(G.turn); $('pNote').textContent = G.turn ? `Pass the phone. ${NAMES(leader())} leads with ${best().toFixed(1)} s.` : 'You go first. We’ll check your voice, then sing!'; $('pGo').onclick = async () => { audio.poke(); if (!await listen(me)) { if (me === token) noMic(me); return; } if (!await check(me, NAMES(G.turn))) return; play(me); }; }
 const best = () => Math.min(...G.all.map(a => a.score)), leader = () => G.all.reduce((a, b) => (b.score < a.score ? b : a)).i;
 
 async function play(me = ++token) {
   const m = G.mode, c = m === 'level' ? level(LEVELS[G.n]) : m === 'daily' ? seeded(hash('loud' + today()), 105) : m === 'party' ? seeded(G.seed, 62, 0.05, 0.5) : endless((Math.random() * 1e9) | 0);
   film.drop(); clearFilm(); world.clear(); run = new Run(c, { hearts: m === 'endless' ? HEARTS : 0 }); world.focus.x = -1; world.sync(run, 99); wear(m === 'party' ? tint(G.turn) : mine()); G.live = false; G.tips = {}; go('play'); hud(); keepAwake();
-  body.classList.toggle('mic', voice.mic); body.classList.toggle('tap', !voice.mic); await wait(0.35);
+  await wait(0.35);
   for (const n of ['3', '2', '1']) { if (me !== token) return; while (state === 'paused' && me === token) await wait(0.15); $('count').innerHTML = `<span>${n}</span><small>${m === 'level' ? LEVELS[G.n].tip : m === 'party' ? NAMES(G.turn) : m === 'daily' ? 'Today’s course' : 'Three hearts. Go far!'}</small>`; audio.tock(); await wait(0.72); }
-  if (me !== token) return; $('count').innerHTML = `<span>${voice.mic ? 'Sing!' : 'Go!'}</span>`; setTimeout(() => me === token && ($('count').textContent = ''), 700); audio.tock(true); G.live = true; acc = 0;
-  if (set.film && canFilm() && !slow && (voice.mic || voice.cam)) film.start(audio.context(), voice, set.sound ? audio.output() : null, W, H);
+  if (me !== token) return; $('count').innerHTML = `<span>Sing!</span>`; setTimeout(() => me === token && ($('count').textContent = ''), 700); audio.tock(true); G.live = true; acc = 0;
+  if (set.film && canFilm() && !slow) film.start(audio.context(), voice, set.sound ? audio.output() : null, W, H);
 }
 function hud() {
   const big = run.endless ? `${Math.floor(run.far)} m` : run.clock.toFixed(1); if ($('big').textContent !== big) $('big').textContent = big; const small = G?.mode === 'party' ? NAMES(G.turn) : G?.mode === 'level' ? LEVELS[G.n].name : G?.mode === 'daily' && run.falls ? `+${run.falls * PENALTY} s` : ''; if ($('small').textContent !== small) $('small').textContent = small;
@@ -131,17 +141,14 @@ function tell(text) { $('tell').hidden = false; $('tell').onclick = async () => 
 let filmUrl = ''; function clearFilm() { $('film').hidden = true; const v = $('filmV'); v.pause(); v.removeAttribute('src'); v.load(); if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = ''; }
 
 // ---------- pause ----------
-function pause(why = '') { if (state !== 'play') return; $('zNote').textContent = why; $('recheck').hidden = !voice.mic; toggles(); go('paused'); }
-$('pauseBtn').addEventListener('click', () => pause()); $('resume').addEventListener('click', async () => { const me = token; audio.back(); if ((set.voice && body.classList.contains('mic') || body.classList.contains('face')) && !voice.live) { const cal = voice.cal; await voice.open(audio.context(), { mic: set.voice, camera: set.camera }); voice.cal = cal; if (me !== token) return; body.classList.toggle('mic', voice.mic); body.classList.toggle('tap', !voice.mic); film.drop(); } audio.poke(); go('play'); keepAwake(); });
+function pause(why = '') { if (state !== 'play') return; $('zNote').textContent = why; toggles(); go('paused'); }
+$('pauseBtn').addEventListener('click', () => pause()); $('resume').addEventListener('click', async () => { const me = token, cal = voice.cal; audio.back(); audio.poke(); if (!voice.live) { film.drop(); if (!await listen(me)) { if (me === token) noMic(me); return; } voice.cal = cal; } go('play'); keepAwake(); });
 $('restart').addEventListener('click', () => { if (G.mode === 'party') play(++token); else begin({ mode: G.mode, n: G.n }); });
-$('recheck').addEventListener('click', async () => { const keep = G, me = ++token; film.drop(); audio.back(); audio.poke(); if (!voice.live) await voice.open(audio.context(), { mic: true, camera: set.camera }); if (me !== token) return; if (await check(me)) { G = keep; play(me); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play') { film.drop(); pause('We stopped listening while you were away.'); } else if (state === 'check') title(); cancelAnimationFrame(raf); raf = 0; voice.close(); face(); audio.quiet(); lock?.release?.().catch(() => {}); lock = null; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); audio.back(); } }); addEventListener('pagehide', () => voice.close());
+$('recheck').addEventListener('click', async () => { const keep = G, me = ++token; film.drop(); audio.back(); audio.poke(); if (!await listen(me)) { if (me === token) noMic(me); return; } if (await check(me)) { G = keep; play(me); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play') { film.drop(); pause('We stopped listening while you were away.'); } else if (state === 'check' && !asking) title(); cancelAnimationFrame(raf); raf = 0; if (!asking) { voice.close(); face(); audio.quiet(); } lock?.release?.().catch(() => {}); lock = null; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); audio.back(); } }); addEventListener('pagehide', () => voice.close());
 let lock = null; async function keepAwake() { try { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch { /* not allowed now */ } }
 
-// ---------- buttons and keys for quiet play ----------
-for (const [id, k] of [['padWalk', 'walk'], ['padJump', 'jump']]) { const b = $(id), up = () => { voice.hold[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); voice.hold[k] = true; b.classList.add('on'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up); }
-const KEY = { ArrowRight: 'walk', KeyD: 'walk', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump' };
-addEventListener('keydown', e => { if (KEY[e.code] && state === 'play') { e.preventDefault(); voice.hold[KEY[e.code]] = true; } else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (state === 'play') pause(); else if (state === 'paused') $('resume').click(); } }); addEventListener('keyup', e => { if (KEY[e.code]) voice.hold[KEY[e.code]] = false; });
+addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (state === 'play') pause(); else if (state === 'paused') $('resume').click(); } });
 for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e => e.preventDefault()); addEventListener('pointerdown', () => audio.poke(), { passive: true });
 
 // ---------- the loop ----------

@@ -5,21 +5,28 @@ const cl = (v, a, b) => (v < a ? a : v > b ? b : v), mid = a => { a = [...a].sor
 export const FRESH = { floor: -58, soft: -38, loud: -18 };
 
 export class Voice {
-  constructor(video) { this.video = video; this.level = 0; this.db = -90; this.cal = { ...FRESH }; this.stream = null; this.hold = { walk: false, jump: false, t: 0 }; this.mic = this.cam = false; this.why = ''; this.fake = null; }
-  // one request for both, because a second request can switch the first one off on iPhones
-  async open(ac, { mic, camera }) {
-    this.close(); this.why = ''; if (!mic && !camera) return;
-    const audio = mic ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false, video = camera ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false;
-    const ask = c => navigator.mediaDevices.getUserMedia(c);
-    if (!navigator.mediaDevices?.getUserMedia) { this.why = 'NotSupported'; return; }
-    try { this.stream = await ask({ audio, video }); } catch (e) { this.why = e.name || 'Error'; if (mic && camera) { try { this.stream = await ask({ audio, video: false }); this.why = 'camera'; } catch (f) { this.why = f.name || 'Error'; } } }
-    const s = this.stream; if (!s) return;
-    if (s.getVideoTracks().length) { this.video.srcObject = new MediaStream(s.getVideoTracks()); this.video.play().catch(() => {}); this.cam = true; }
-    if (s.getAudioTracks().length && ac) {
-      this.src = ac.createMediaStreamSource(s); const f = (type, hz) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = 0.7; return b; }, chain = [this.src, f('highpass', 110), f('lowpass', 1500), f('lowpass', 1500)];   // the band of a voice; the game's own little sounds sit above it
-      this.an = ac.createAnalyser(); this.an.fftSize = 1024; this.an.smoothingTimeConstant = 0; this.buf = new Float32Array(1024); chain.push(this.an); chain.reduce((a, b) => (a.connect(b), b)); this.mic = true;
+  constructor(video) { this.video = video; this.level = 0; this.db = -90; this.cal = { ...FRESH }; this.stream = null; this.mic = this.cam = false; this.why = ''; this.fake = null; }
+  // One request for both, because a second request can switch the first one off on iPhones. Phones differ in what they accept,
+  // so if the exact request fails, ask again more simply; the microphone matters most, the camera is extra.
+  async open(ac, { camera }, plain = false) {
+    this.close(); this.why = this.camWhy = ''; if (!navigator.mediaDevices?.getUserMedia) { this.why = 'NotSupported'; return; }
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, big = { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, both = [[raw, big], [true, { facingMode: 'user' }], [true, true]], alone = [[raw, false], [true, false]];
+    for (const [audio, video] of [...(camera ? both : []), ...alone].slice(plain ? 1 : 0)) {
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ audio, video }); break; }
+      catch (e) { this.why = e.name || 'Error'; if (video) this.camWhy = this.why; if (video && /NotAllowed|Security/.test(this.why) && !(await this.blocked('camera')) && await this.blocked('microphone')) return; await new Promise(f => setTimeout(f, 150)); }
     }
+    const s = this.stream; if (!s) return; this.why = '';
+    if (s.getVideoTracks().length) { this.video.srcObject = new MediaStream(s.getVideoTracks()); this.video.play().catch(() => {}); this.cam = true; }
+    try { this.listen(ac, s); } catch { try { this.own ||= new (window.AudioContext || window.webkitAudioContext)(); await this.own.resume?.(); this.listen(this.own, s); } catch (e) { this.why = e.name || 'NoSound'; } }   // some phones run the microphone at another rate than the game's sound
   }
+  async blocked(name) { try { return (await navigator.permissions.query({ name })).state === 'denied'; } catch { return false; } }
+  listen(ac, s) {
+    if (!ac || !s.getAudioTracks().length) throw Object.assign(new Error('no sound'), { name: 'NoSound' });
+    this.src = ac.createMediaStreamSource(s); this.srcAc = ac; const f = (type, hz) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = 0.7; return b; }, chain = [this.src, f('highpass', 110), f('lowpass', 1500), f('lowpass', 1500)];   // the band of a voice; the game's own little sounds sit above it
+    this.an = ac.createAnalyser(); this.an.fftSize = 1024; this.an.smoothingTimeConstant = 0; this.buf = new Float32Array(1024); chain.push(this.an); chain.reduce((a, b) => (a.connect(b), b)); this.mic = true; this.heardAny = false;
+  }
+  // a microphone that is really on always hisses a little; perfect silence means the phone is giving us nothing
+  async alive(s = 1.6) { const t = performance.now(); while (performance.now() - t < s * 1000) { if (this.srcAc && this.srcAc.state !== 'running') this.srcAc.resume().catch(() => {}); if (this.fake != null) return true; if (!this.an) return false; this.an.getFloatTimeDomainData(this.buf); if (this.buf.some(v => v !== 0)) return true; await new Promise(f => setTimeout(f, 60)); } return false; }
   get live() { return !!this.stream && this.stream.getTracks().every(t => t.readyState === 'live'); }
   close() { this.stream?.getTracks().forEach(t => t.stop()); try { this.src?.disconnect(); } catch { /* gone already */ } this.stream = this.src = this.an = null; this.video.srcObject = null; this.mic = this.cam = false; this.db = -90; }
   get marks() { const c = this.cal, soft = Math.max(c.soft, c.floor + 9), loud = Math.max(c.loud, soft + 9); return { walk: c.floor + (soft - c.floor) * 0.45, jump: soft + (loud - soft) * 0.42, loud }; }
@@ -28,7 +35,6 @@ export class Voice {
     let want = 0;
     if (this.fake != null) { this.db = this.fake; want = this.map(this.db); }
     else if (this.an) { this.an.getFloatTimeDomainData(this.buf); let s = 0; for (const v of this.buf) s += v * v; this.db = 10 * Math.log10(s / this.buf.length + 1e-10); want = this.map(this.db); const m = this.marks.walk; if (this.db < m) this.cal.floor += cl(this.db - this.cal.floor, -8, 3) * Math.min(1, dt * 0.35); }   // follow the room as it gets quieter or a fan comes on
-    const h = this.hold; if (h.jump) { h.t += dt; want = Math.max(want, Math.min(1, 0.64 + h.t * 2.6)); } else { h.t = 0; if (h.walk) want = Math.max(want, 0.45); }
     this.level += (want - this.level) * (1 - Math.exp(-dt / (want > this.level ? 0.014 : 0.055))); return this.level;
   }
   // the voice check: quiet room, soft voice, loud voice. tell(step, progress) keeps the screen up to date; stop() ends it early

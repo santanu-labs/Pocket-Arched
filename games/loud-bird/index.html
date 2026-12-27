@@ -32,7 +32,6 @@
 <div id="count" aria-live="assertive"></div>
 <div id="toast" role="status"></div>
 <div id="meter" aria-hidden="true"><div id="track"><i id="fill"></i><u style="left:25%"></u><u style="left:60%"></u></div><div id="names"><span>quiet</span><span>walk</span><span>jump</span></div></div>
-<div id="pads"><button id="padWalk">Walk</button><button id="padJump">Jump<small>hold to fly</small></button></div>
 
 <section class="screen" id="title"><div class="card">
   <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
@@ -41,7 +40,7 @@
   <button class="big" id="play"></button>
   <div class="modes"><button data-mode="endless"><b>Endless</b><span id="mEndless"></span></button><button data-mode="daily"><b>Today’s course</b><span id="mDaily"></span></button><button data-go="map"><b>Levels</b><span id="mLevels"></span></button><button data-go="party"><b>Pass the phone</b><span>2 to 4 players</span></button></div>
   <button class="ghost wide" data-go="coats">Pip’s colours <b id="mCoats"></b></button>
-  <div class="toggles"><button class="toggle" data-set="voice">Voice</button><button class="toggle" data-set="camera">Face</button><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="film">Replay</button></div>
+  <div class="toggles"><button class="toggle" data-set="camera">Face</button><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="film">Replay</button></div>
   <p class="note tiny" id="setNote"></p>
 </div></section>
 
@@ -52,6 +51,7 @@
 <section class="screen low" id="check" hidden><div class="card mid">
   <p class="who" id="cWho"></p><h2 id="cHead"></h2><p class="lead" id="cNote"></p><div class="bar"><i id="cBar"></i></div><button class="ghost wide" id="cSkip">Skip</button>
 </div></section>
+<section class="screen low" id="mic" hidden><div class="card"><h2 id="mHead"></h2><p class="lead" id="mNote"></p><ol id="mSteps"></ol><button class="big" id="mGo">Try again</button><button class="ghost wide" data-title>Menu</button><p class="note tiny" id="mCode"></p></div></section>
 <section class="screen low" id="pass" hidden><div class="card mid"><h2 id="pHead"></h2><p class="lead" id="pNote"></p><button class="big" id="pGo">I’m ready</button><button class="ghost wide" data-title>Stop</button></div></section>
 
 <section class="screen" id="paused" hidden><div class="card mid">

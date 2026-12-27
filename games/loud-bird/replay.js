@@ -7,7 +7,7 @@ export class Film {
     this.drop(); if (!canFilm()) return;
     const k = Math.min(1, 720 / Math.max(W, H) * (W < H ? 1.35 : 1.35)); this.c.width = Math.round(W * k / 2) * 2; this.c.height = Math.round(H * k / 2) * 2; this.k = this.c.width / W; this.W = W; this.H = H;
     try {
-      const s = this.c.captureStream(30); if (ac) { this.mix = ac.createMediaStreamDestination(); if (voice.src) voice.src.connect(this.mix); fx?.connect(this.mix); this.voice = voice.src; this.fx = fx; for (const t of this.mix.stream.getAudioTracks()) s.addTrack(t); }
+      const s = this.c.captureStream(30); if (ac) { this.mix = ac.createMediaStreamDestination(); if (voice.src && voice.srcAc === ac) voice.src.connect(this.mix); else if (voice.stream?.getAudioTracks().length) { try { ac.createMediaStreamSource(voice.stream).connect(this.mix); } catch { /* film without the voice */ } } fx?.connect(this.mix); this.voice = voice.src; this.fx = fx; for (const t of this.mix.stream.getAudioTracks()) s.addTrack(t); }
       const type = TYPES.find(t => MediaRecorder.isTypeSupported(t)), bits = []; this.type = type.split(';')[0]; this.r = new MediaRecorder(s, { mimeType: type, videoBitsPerSecond: 3.2e6, audioBitsPerSecond: 96e3 }); this.r.ondataavailable = e => e.data.size && bits.push(e.data); this.r.onerror = () => { this.on = false; };
       this.done = new Promise(f => { this.r.onstop = () => { this.blob = bits.length ? new Blob(bits, { type: this.type }) : null; f(this.blob); }; }); this.r.start(1000); this.on = true; this.t0 = performance.now(); this.s = s;
     } catch { this.on = false; this.r = null; }
