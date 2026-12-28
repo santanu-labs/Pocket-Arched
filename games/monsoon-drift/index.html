@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1418">
+<title>Monsoon Drift · Pocket Arcade</title>
+<meta name="description" content="Race through a rain-washed seaside town, a river, tea hills, a tunnel and a forest. Drift to fill the boost. Free, no login, works offline.">
+<meta property="og:title" content="Monsoon Drift · Pocket Arcade">
+<meta property="og:description" content="Drift through the monsoon. Hold the drift, light the boost.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="/vendor/three.min.js">
+</head>
+<body data-state="load">
+<canvas id="gl" aria-label="A racing car on a wet road"></canvas>
+<div id="load"><b>Monsoon <em>Drift</em></b><span id="loadT">Building the road…</span></div>
+<div id="steer" aria-hidden="true"></div><div id="knob" aria-hidden="true"><i></i></div>
+<div id="hud">
+  <button class="round" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  <div id="pos"><b id="place"></b><span id="lap"></span></div>
+  <div id="clock"><b id="time">0:00.0</b><span id="gap"></span></div>
+  <canvas id="mapc" width="260" height="260" aria-hidden="true"></canvas>
+  <div id="speed"><b id="kmh">0</b><span>km/h</span><div id="bar"><i id="fill"></i></div></div>
+  <div id="score" aria-live="polite"></div><div id="note" role="status"></div><div id="count" aria-live="assertive"></div>
+</div>
+<button id="boost" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z"/></svg><span>Boost</span></button>
+<button id="drift" aria-label="Drift"><svg viewBox="0 0 24 24"><path d="M4 19c5 0 4-7 9-7h6M15 8l4 4-4 4"/></svg><span>Drift</span></button>
+
+<section class="screen" id="title" hidden><div class="card">
+  <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
+  <h1>Monsoon <em>Drift</em></h1>
+  <p class="lead">Hold the drift. Light the boost.</p>
+  <div class="seg" id="lvl" role="group" aria-label="Difficulty"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div>
+  <div class="seg" id="sky" role="group" aria-label="Weather"><button data-v="golden">Golden</button><button data-v="clear">After rain</button><button data-v="monsoon">Monsoon</button></div>
+  <button class="big" id="race">Race<small id="raceN">2 laps, 5 rivals</small></button>
+  <div class="two"><button data-mode="trial"><b>Time trial</b><span id="mTrial"></span></button><button data-mode="daily"><b>Today’s drive</b><span id="mDaily"></span></button></div>
+  <div class="two"><button id="toGarage"><b>Garage</b><span id="mGarage"></span></button><button id="toSettings"><b>Controls</b><span id="mControl"></span></button></div>
+</div></section>
+<section class="screen" id="garage" hidden><div class="card"><div class="row"><h2>Garage</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p class="soft">Trophies unlock paint: 3 for a win, 2 for second, 1 for third. Double on Hard.</p><div id="paints"></div></div></section>
+<section class="screen" id="settings" hidden><div class="card"><div class="row"><h2>Controls</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h3>Steering</h3><div class="seg" id="ctl"><button data-v="thumb">Thumb</button><button data-v="tilt">Tilt</button></div><p class="soft" id="ctlN"></p>
+  <h3>Graphics</h3><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="best">Best</button><button data-v="smooth">Smooth</button></div><p class="soft">Auto lowers the detail by itself when the phone gets slow or warm.</p>
+  <h3>Sound</h3><div class="seg" id="snd"><button data-v="on">On</button><button data-v="off">Off</button></div>
+</div></section>
+<section class="screen mid" id="paused" hidden><div class="card c"><h2>Paused</h2><button class="big" id="resume">Keep driving</button><div class="two"><button id="restart"><b>Start over</b></button><button data-title><b>Menu</b></button></div></div></section>
+<section class="screen mid" id="result" hidden><div class="card c"><h2 id="rHead"></h2><p class="huge" id="rBig"></p><p class="soft" id="rNote"></p><p class="medal" id="rMedal" hidden></p><ol id="ranks"></ol><button class="big" id="again">Race again</button><div class="two"><button id="share"><b>Share</b></button><button data-title><b>Menu</b></button></div></div></section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -2,6 +2,42 @@
   "version": 1,
   "games": [
     {
+      "id": "monsoon-drift",
+      "title": "Monsoon Drift",
+      "tagline": "Hold the drift. Light the boost.",
+      "description": "Race through a rain-washed seaside town, a river, tea hills, a tunnel and a forest. The car speeds up by itself: you steer, drift and boost. Beat five rivals or your own ghost.",
+      "path": "/games/monsoon-drift/",
+      "accent": "#ff9a2e",
+      "tags": [
+        "Racing",
+        "3D",
+        "All ages"
+      ],
+      "controls": "Left thumb steers · hold Drift · tap Boost · or tilt · arrows, Space and Shift on a keyboard",
+      "featured": true,
+      "files": [
+        "/games/monsoon-drift/",
+        "/games/monsoon-drift/index.html",
+        "/games/monsoon-drift/style.css",
+        "/games/monsoon-drift/main.js",
+        "/games/monsoon-drift/config.js",
+        "/games/monsoon-drift/track.js",
+        "/games/monsoon-drift/race.js",
+        "/games/monsoon-drift/light.js",
+        "/games/monsoon-drift/car.js",
+        "/games/monsoon-drift/build.js",
+        "/games/monsoon-drift/world.js",
+        "/games/monsoon-drift/post.js",
+        "/games/monsoon-drift/fx.js",
+        "/games/monsoon-drift/input.js",
+        "/games/monsoon-drift/sound.js",
+        "/games/monsoon-drift/preview.js",
+        "/games/monsoon-drift/still.jpg",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/monsoon-drift/preview.js"
+    },
+    {
       "id": "loud-bird",
       "title": "Loud Bird",
       "tagline": "Hum to walk. Shout to jump.",
@@ -14,7 +50,7 @@
         "1–4 players"
       ],
       "controls": "Your voice: hum, shout, hold the note",
-      "featured": true,
+      "featured": false,
       "files": [
         "/games/loud-bird/",
         "/games/loud-bird/index.html",

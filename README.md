@@ -99,3 +99,13 @@ A voice-controlled platformer. Microphone and camera are used on the device only
 - `config.js`: levels written as short strings, movement, unlockable colours. `course.js`: turns those strings, or a seed (daily, party, endless), into a course.
 - `run.js`: the rules, driven by one number from 0 to 1. No graphics, so a script can play it. `voice.js`: microphone to that number, and the voice check.
 - `bird.js`: Pip and his plumage. `world.js`: islands, sea, sky, hazards. `replay.js`: the replay film, kept in memory until saved. `sound.js`: effects, kept above the voice band while listening.
+
+### Monsoon Drift
+
+An arcade racer on one 2.1 km circuit. Everything, including the car, is modelled in code; there are no downloaded models or textures.
+
+- `config.js`: car, difficulty, weather and paints. `track.js`: the circuit and the land around it. `race.js`: driving, rivals, laps and drift points, with no graphics, so a script can race it.
+- `light.js`: sun, two shadow maps (near and far), live reflection cube, screen reflections, water ripples. `post.js`: motion blur that leaves cars sharp, god rays, heat haze, bloom.
+- `car.js`: body, clearcoat flake paint, wheels. `world.js` and `build.js`: road with parallax cracks and puddles, town, crowd, water, tunnel, translucent leaves, rain. `fx.js`: smoke, spray, sparks, flames.
+- `input.js`: thumb, tilt, keys, gamepad. `sound.js`: engine and effects. `still.jpg`: the arcade tile, a picture from the game.
+- Graphics setting: Auto steps down when frames are slow; Best and Smooth fix it.
