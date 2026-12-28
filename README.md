@@ -107,5 +107,5 @@ An arcade racer on one 2.1 km circuit. Everything, including the car, is modelle
 - `config.js`: car, difficulty, weather and paints. `track.js`: the circuit and the land around it. `race.js`: driving, rivals, laps and drift points, with no graphics, so a script can race it.
 - `light.js`: sun, two shadow maps (near and far), live reflection cube, screen reflections, water ripples. `post.js`: motion blur that leaves cars sharp, god rays, heat haze, bloom.
 - `car.js`: body, clearcoat flake paint, wheels. `world.js` and `build.js`: road with parallax cracks and puddles, town, crowd, water, tunnel, translucent leaves, rain. `fx.js`: smoke, spray, sparks, flames.
-- `input.js`: thumb, tilt, keys, gamepad. `sound.js`: engine and effects. `still.jpg`: the arcade tile, a picture from the game.
+- `input.js`: thumb and tilt together, keys, gamepad; steering speeds are in `FEELS` in `config.js`. `sound.js`: engine and effects. `still.jpg`: the arcade tile, a picture from the game.
 - Graphics setting: Auto steps down when frames are slow; Best and Smooth fix it.

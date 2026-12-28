@@ -1,5 +1,5 @@
 // Monsoon Drift — how the cars drive and how a race runs. The player's car and the rivals obey the same rules. No graphics here.
-import { CAR as C, LEVELS, RACE, RIVALS } from './config.js';
+import { CAR as C, FEELS, LEVELS, RACE, RIVALS } from './config.js';
 import { WATER } from './track.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -7,15 +7,15 @@ export class Car {
   constructor(track, s, d, o = {}) { const p = track.place(s, d); Object.assign(this, { track, x: p.x, z: p.z, h: p.h, v: 0, slip: 0, side: 0, driftT: 0, driftPts: 0, boost: 0.35, boosting: false, steer: 0, road: track.find(p.x, p.z, s), prog: 0, lap: 0, power: 1, hitT: 0, wheel: 0, revs: 0, yawV: 0, latG: 0, longG: 0, wetT: 0, vy: 0, done: 0, ...o }); this.last = this.road.s; }
   // input: { steer −1..1, drift, boost, brake }
   step(dt, q, say) {
-    const T = this.track, r = this.road, off = Math.abs(r.d) - r.w / 2, grass = off > 0.2, wet = r.y < WATER - 0.05, v0 = this.v;
-    this.steer += cl(q.steer - this.steer, -dt * 7.5, dt * 7.5); const st = this.steer, grip = (C.grip + this.v * C.aero) * (grass ? 0.72 : wet ? 0.86 : 1);
+    const Z = this.feel || FEELS.calm, T = this.track, r = this.road, off = Math.abs(r.d) - r.w / 2, grass = off > 0.2, wet = r.y < WATER - 0.05, v0 = this.v;
+    this.steer += cl(q.steer - this.steer, -dt * Z.wheel, dt * Z.wheel); const st = this.steer, grip = (C.grip + this.v * C.aero) * (grass ? 0.72 : wet ? 0.86 : 1);
     // drifting: starts with a flick, lasts while held
     if (!this.side && q.drift && this.v > C.drift.min && Math.abs(q.steer) > 0.22) { this.side = Math.sign(q.steer); this.driftT = 0; this.driftPts = 0; say?.('drift'); }
     this.contra = this.side && q.steer * this.side < -0.72 ? (this.contra || 0) + dt : 0; if (this.side && (!q.drift || this.v < C.drift.min - 3 || this.contra > 0.38 || this.lean > 0.3)) { if (this.driftT > 0.9) { this.v = Math.min(C.boostTop, this.v + C.kick * Math.min(1, this.driftT / 2.2)); say?.('kick', { pts: Math.round(this.driftPts), t: this.driftT }); } this.side = 0; }
     let rate, want = 0;
-    if (this.side) { const k = cl(st * this.side, -1, 1); rate = this.side * (0.52 + 0.56 * Math.max(-0.75, k)) * C.drift.grip * grip / Math.max(this.v, 6); want = this.side * (C.drift.slip + C.drift.more * k); this.driftT += dt; const q2 = Math.abs(this.slip) * this.v / C.top; this.boost = Math.min(1, this.boost + dt * q2 * C.drift.fill); this.driftPts += dt * q2 * 260; }
-    else { rate = st * Math.min(C.yaw, grip / Math.max(this.v, 5)); want = st * 0.05; }
-    rate = cl(rate, -C.yaw * 1.25, C.yaw * 1.25); this.yawV += (rate - this.yawV) * Math.min(1, dt * 9); this.h = wrap(this.h - this.yawV * dt); this.slip += (want - this.slip) * Math.min(1, dt * (this.side ? 5.2 : 6.5));
+    if (this.side) { const k = cl(st * this.side, -1, 1); rate = this.side * (0.52 + 0.56 * Math.max(-0.75, k)) * C.drift.grip * grip * (0.5 + 0.5 * Z.turn) / Math.max(this.v, 6); want = this.side * (C.drift.slip + C.drift.more * k); this.driftT += dt; const q2 = Math.abs(this.slip) * this.v / C.top; this.boost = Math.min(1, this.boost + dt * q2 * C.drift.fill); this.driftPts += dt * q2 * 260; }
+    else { rate = st * Math.min(C.yaw, grip * Z.turn / Math.max(this.v, 5)); want = st * 0.05; }
+    rate = cl(rate, -C.yaw * 1.25, C.yaw * 1.25); this.yawV += (rate - this.yawV) * Math.min(1, dt * Z.follow); this.h = wrap(this.h - this.yawV * dt); this.slip += (want - this.slip) * Math.min(1, dt * (this.side ? 5.2 : 6.5));
     // speed
     this.boosting = q.boost && this.boost > (this.boosting ? 0 : 0.06) && this.v > 5; if (this.boosting) this.boost = Math.max(0, this.boost - C.burn * dt);
     const top = (this.boosting ? C.boostTop : C.top) * this.power, go = this.boosting ? C.boostAccel : C.accel; let a = this.v < top ? go * (1 - Math.pow(this.v / top, 1.8)) + (this.v < 14 ? 3 : 0) : -(this.v - top) * 1.1;
@@ -57,11 +57,11 @@ export class Driver {
 }
 
 export class Race {
-  constructor(track, { mode = 'race', level = 'normal', seed = 1 } = {}) {
+  constructor(track, { mode = 'race', level = 'normal', seed = 1, feel = 'quick' } = {}) {
     let z = seed | 0 || 1; const rnd = () => { z = Math.imul(z ^ (z >>> 15), 1 | z) + 0x6D2B79F5 | 0; let t = z ^ (z >>> 14); return ((t ^ (t >>> 12)) >>> 0) / 4294967296; };
     const L = LEVELS[level], solo = mode !== 'race'; Object.assign(this, { track, mode, level: L, laps: solo ? RACE.trialLaps : RACE.laps, t: 0, go: false, events: [], over: false, drift: 0, best: 0, rec: [], recT: 0, topV: 0 });
     const n = solo ? 0 : RACE.rivals, slot = i => [track.line - 5 - i * 4.2, i % 2 ? 2.7 : -2.7]; this.rivals = []; for (let i = 0; i < n; i++) { const [s, d] = slot(i), c = new Car(track, s, d, { name: RIVALS[i][0], paint: RIVALS[i][1] }); c.driver = new Driver(c, L.skill * (1.03 - i * 0.026), rnd); this.rivals.push(c); }
-    const [s, d] = slot(n); this.me = new Car(track, s, solo ? 0 : d, { me: true }); this.cars = [...this.rivals, this.me]; for (const c of this.cars) c.start = c.prog0 = track.at(track.line - c.road.s); this.line = 0;
+    const [s, d] = slot(n); this.me = new Car(track, s, solo ? 0 : d, { me: true, feel: FEELS[feel] }); this.cars = [...this.rivals, this.me]; for (const c of this.cars) c.start = c.prog0 = track.at(track.line - c.road.s); this.line = 0;
   }
   along(c) { return c.prog - c.start; }                                  // samples past the start line
   place(c = this.me) { return 1 + this.cars.filter(o => o !== c && (o.done && c.done ? o.done < c.done : o.done ? true : c.done ? false : this.along(o) > this.along(c))).length; }

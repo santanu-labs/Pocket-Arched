@@ -5,7 +5,9 @@ export const CAR = {
   drift: { grip: 1.5, min: 13, slip: 0.34, more: 0.30, scrub: 2.6, fill: 0.72 },   // how much tighter a drift turns, slowest drift, body angle, speed lost, boost earned
   burn: 0.36, kick: 5, half: [0.98, 2.2], barrier: 1.7,                // boost used per s, m/s from letting go of a long drift, half width and length, barrier beyond the road's edge
 };
-export const LEVELS = { easy: { name: 'Easy', skill: 0.8, assist: 0.7, cushion: 2.6, band: 1.6 }, normal: { name: 'Normal', skill: 0.872, assist: 0.4, cushion: 1.7, band: 1.0 }, hard: { name: 'Hard', skill: 0.945, assist: 0.15, cushion: 0.8, band: 0.45 } };
+// how the player's wheel answers: how fast it turns, how fast the car follows, how tightly it bends, thumb travel in px, tilt for full lock in rad
+export const FEELS = { calm: { wheel: 7.5, follow: 9, turn: 1, thumb: 62, tilt: 0.52 }, quick: { wheel: 16, follow: 16, turn: 1.28, thumb: 44, tilt: 0.36 }, sharp: { wheel: 26, follow: 22, turn: 1.5, thumb: 34, tilt: 0.27 } };
+export const LEVELS = { easy: { name: 'Easy', skill: 0.8, assist: 0.7, cushion: 2.6, band: 1.6 }, normal: { name: 'Normal', skill: 0.9, assist: 0.4, cushion: 1.7, band: 1.0 }, hard: { name: 'Hard', skill: 0.945, assist: 0.15, cushion: 0.8, band: 0.45 } };
 export const RACE = { laps: 2, rivals: 5, trialLaps: 1 };
 export const SKIES = {
   golden: { name: 'Golden hour', sun: [-0.62, 0.36, 0.70], light: [3.9, 2.6, 1.5], sky: [0.24, 0.40, 0.74], low: [0.80, 0.52, 0.33], ground: [0.27, 0.22, 0.17], fog: 0.0011, wet: 0.55, rain: 0, cloud: 0.48 },
