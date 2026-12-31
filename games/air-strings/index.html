@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d0b24">
+<title>Air Strings · Pocket Arcade</title>
+<meta name="description" content="Pull glowing strings out of the air with your hands and play them. Sitar, santoor, veena, harp. No login, and your camera picture stays on your phone.">
+<meta property="og:title" content="Air Strings · Pocket Arcade">
+<meta property="og:description" content="Pinch the air, pull a string, and play it.">
+<meta property="og:image" content="/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Arcade">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="/vendor/three.min.js">
+</head>
+<body data-state="title">
+<video id="cam" playsinline muted autoplay></video>
+<div id="veil" aria-hidden="true"></div>
+<canvas id="gl" aria-label="Glowing strings in the air"></canvas>
+<div id="hud">
+  <button class="round" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  <div id="mid"><b id="big"></b><span id="small"></span></div>
+  <div id="side"><button class="pill" id="sideBtn" hidden></button><span id="pips"></span></div>
+</div>
+<div id="count" aria-live="assertive"></div>
+<div id="toast" role="status"></div>
+
+<section class="screen" id="title"><div class="card">
+  <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Pocket Arcade</a>
+  <h1>Air <em>Strings</em></h1>
+  <p class="lead">Pinch the air. Pull a string. Play it.</p>
+  <button class="big" id="play">Play freely</button>
+  <div class="modes"><button data-go="tunes"><b>Play a tune</b><span id="mTunes"></span></button><button data-mode="echo"><b>Copy Pip</b><span id="mEcho"></span></button><button data-mode="daily"><b>Today’s echo</b><span id="mDaily"></span></button><button data-mode="duel"><b>Two players</b><span>First to 10</span></button></div>
+  <button class="ghost wide" data-go="tone">Sound <b id="mTone"></b></button>
+  <div class="toggles"><button class="toggle" data-set="room">My room</button><button class="toggle" data-set="sound">Sound</button><button class="toggle" data-set="film">Replay</button></div>
+  <p class="note tiny">Your camera picture never leaves this phone.</p>
+</div></section>
+<section class="screen" id="tunes" hidden><div class="card"><div class="row"><h2>Play a tune</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="seg" id="pace"><button data-v="wait">Waits for me</button><button data-v="time">In time</button></div><p class="note" id="paceN"></p><div id="tuneList" class="list"></div></div></section>
+<section class="screen" id="tone" hidden><div class="card"><div class="row"><h2>Sound</h2><button class="round flat" data-title aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="pick" id="sounds"></div><h3>Mood</h3><div class="pick" id="moods"></div><h3>Tanpura behind the music</h3><div class="seg" id="drone"><button data-v="on">On</button><button data-v="off">Off</button></div><h3>String lights</h3><div class="pick" id="lights"></div>
+</div></section>
+<section class="screen low" id="check" hidden><div class="card mid"><h2 id="cHead"></h2><p class="lead" id="cNote"></p>
+  <div id="hands"><i><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-6.500a1.500 1.500 0 013 0V11m0-4.500a1.500 1.500 0 013 0V15c0 4-2.500 6.500-6 6.500-3 0-4.500-1.500-6-4.500l-1.700-3.200a1.400 1.400 0 012.400-1.400L8 14"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M8 13V5.500a1.500 1.500 0 013 0V11m0-6.500a1.500 1.500 0 013 0V11m0-4.500a1.500 1.500 0 013 0V15c0 4-2.500 6.500-6 6.500-3 0-4.500-1.500-6-4.500l-1.700-3.200a1.400 1.400 0 012.400-1.400L8 14"/></svg></i></div>
+  <div class="bar"><i id="cBar"></i></div><button class="ghost wide" id="cTouch">Play by touch instead</button></div></section>
+<section class="screen low" id="nocam" hidden><div class="card"><h2 id="nHead">No camera yet</h2><p class="lead" id="nNote"></p><button class="big" id="nGo">Try again</button><button class="ghost wide" id="nTouch">Play by touch</button><p class="note tiny" id="nCode"></p></div></section>
+<section class="screen" id="paused" hidden><div class="card mid"><h2>Paused</h2><p class="note" id="zNote"></p><button class="big" id="resume">Keep playing</button><button class="ghost wide" id="finish">Finish and see the replay</button><div class="toggles"><button class="toggle" data-set="room">My room</button><button class="toggle" data-set="sound">Sound</button></div><div class="btns"><button class="ghost" id="restart">Start over</button><button class="ghost" data-title>Menu</button></div></div></section>
+<section class="screen" id="result" hidden><div class="card mid"><h2 id="rHead"></h2><div id="stars" hidden><i></i><i></i><i></i></div><p class="final" id="rBig"></p><p class="note" id="rNote"></p><p class="medal" id="rBest" hidden></p><div id="film" hidden><video id="filmV" playsinline controls loop></video><button class="ghost wide" id="filmSave">Save or share the replay</button></div><button class="big" id="next"></button><div class="btns"><button class="ghost" id="again">Again</button><button class="ghost" id="tell" hidden>Share result</button><button class="ghost" data-title>Menu</button></div></div></section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

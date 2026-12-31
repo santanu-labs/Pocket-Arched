@@ -2,6 +2,44 @@
   "version": 1,
   "games": [
     {
+      "id": "air-strings",
+      "title": "Air Strings",
+      "tagline": "Pull music out of the air.",
+      "description": "Pinch the air with both hands, pull, and a glowing string appears. Flick it to play sitar, santoor, veena or harp. Play a tune, copy Pip, or make your own music. Your camera picture never leaves the phone.",
+      "path": "/games/air-strings/",
+      "accent": "#ffb03c",
+      "tags": [
+        "Music",
+        "Hands",
+        "All ages"
+      ],
+      "controls": "Your hands in front of the camera · or touch · or keys 1 to 8",
+      "featured": true,
+      "files": [
+        "/games/air-strings/",
+        "/games/air-strings/index.html",
+        "/games/air-strings/style.css",
+        "/games/air-strings/main.js",
+        "/games/air-strings/config.js",
+        "/games/air-strings/strings.js",
+        "/games/air-strings/hands.js",
+        "/games/air-strings/finder.js",
+        "/games/air-strings/audio.js",
+        "/games/air-strings/synth.js",
+        "/games/air-strings/stage.js",
+        "/games/air-strings/film.js",
+        "/games/air-strings/preview.js",
+        "/games/air-strings/still.jpg",
+        "/games/loud-bird/bird.js",
+        "/games/loud-bird/config.js",
+        "/games/loud-bird/replay.js",
+        "/games/timber/sculpt.js",
+        "/games/timber/wood.js",
+        "/vendor/three.min.js"
+      ],
+      "preview": "/games/air-strings/preview.js"
+    },
+    {
       "id": "monsoon-drift",
       "title": "Monsoon Drift",
       "tagline": "Hold the drift. Light the boost.",
@@ -14,7 +52,7 @@
         "All ages"
       ],
       "controls": "Tilt or left thumb steers · hold Drift · hold Boost · arrows, Space and Shift on a keyboard",
-      "featured": true,
+      "featured": false,
       "files": [
         "/games/monsoon-drift/",
         "/games/monsoon-drift/index.html",

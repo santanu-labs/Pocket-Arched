@@ -109,3 +109,13 @@ An arcade racer on one 2.1 km circuit. Everything, including the car, is modelle
 - `car.js`: body, clearcoat flake paint, wheels. `world.js` and `build.js`: road with parallax cracks and puddles, town, crowd, water, tunnel, translucent leaves, rain. `fx.js`: smoke, spray, sparks, flames.
 - `input.js`: thumb and tilt together, keys, gamepad; steering speeds are in `FEELS` in `config.js`. `sound.js`: engine and effects. `still.jpg`: the arcade tile, a picture from the game.
 - Graphics setting: Auto steps down when frames are slow; Best and Smooth fix it.
+
+### Air Strings
+
+An instrument played in the air, with the front camera. The picture is looked at on the phone and never sent.
+
+- `hands.js` and `finder.js`: MediaPipe hand landmarks (in `/vendor/hands/`, served from this site, version 0.10.21 because it has no usage logging), run in a worker, then steadied with a one-euro filter. The finder is fetched on first play and kept in its own cache.
+- `strings.js`: the strings and gestures (pull, flick, bend, move), with no graphics or sound, so a script can play it. `config.js`: sounds, moods, tunes, unlockable lights.
+- `synth.js`: every instrument computed partial by partial, with the moving overtones of a flat sitar bridge, and a room with sympathetic strings. `audio.js`: plays them, plus the tanpura.
+- `stage.js`: strings, hands, petals, evening palace; Pip is Loud Bird's `bird.js`. `film.js`: the replay.
+- Without a camera it plays by touch.
