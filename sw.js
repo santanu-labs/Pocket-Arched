@@ -1,6 +1,6 @@
 // Pocket Arcade service worker: precaches the arcade and every game in the registry so they all play offline.
 // Bump VERSION on every deploy; the new worker installs, takes over, and clears the old cache.
-const VERSION = '2026-12-31.1';
+const VERSION = '2026-12-31.2';
 const CACHE = `arcade-${VERSION}`;
 // Air Strings' hand finder is 17 MB, so it is fetched on first play only and kept across updates. Bump when /vendor/hands/ changes.
 const HANDS = 'hands-1';
